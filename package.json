@@ -11,6 +11,7 @@
     "clear": "node --env-file=.env server/clear.js",
     "build": "vite build",
     "start": "node --env-file=.env server/index.js",
+    "start:production": "node server/index.js",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs"
   },

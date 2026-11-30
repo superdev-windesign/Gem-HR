@@ -1,0 +1,14 @@
+.git
+node_modules
+dist
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.db-log
+backups
+data
+deploy/hostinger/runtime.env
+invoice-import.json
+invoice-backup-*.json

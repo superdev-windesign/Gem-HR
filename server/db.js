@@ -1,16 +1,24 @@
 import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import { validateInvoiceState } from './stateValidation.js'
 // Turso (libSQL) data layer for Windesign OS.
 // Each collection is stored as a table of (id, data-JSON) rows so the whole
 // workspace can be read/written as one state object while remaining queryable.
 import { createClient } from '@libsql/client'
 
-const url = process.env.TURSO_DATABASE_URL
-const authToken = process.env.TURSO_AUTH_TOKEN
+const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL
+export const databaseKind = url?.startsWith('file:') ? 'sqlite' : 'turso'
+const authToken = databaseKind === 'sqlite' ? undefined : process.env.TURSO_AUTH_TOKEN
 
 if (!url) {
-  console.error('Missing TURSO_DATABASE_URL. Create a .env file (see .env.example) and run with --env-file=.env')
+  console.error('Missing DATABASE_URL (or legacy TURSO_DATABASE_URL).')
   process.exit(1)
+}
+
+// A mistyped production path must not silently create an empty HR database.
+if (process.env.NODE_ENV === 'production' && databaseKind === 'sqlite' && !fs.existsSync(path.resolve(decodeURIComponent(url.slice(5))))) {
+  throw new Error('Production SQLite database is missing. Restore the verified backup before starting.')
 }
 
 export const client = createClient({ url, authToken })

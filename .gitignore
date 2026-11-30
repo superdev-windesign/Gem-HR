@@ -5,6 +5,10 @@ dist
 .vite
 .env
 .env.local
+.env.*.local
+deploy/hostinger/runtime.env
+backups/
+data/
 
 *.db
 *.db-wal

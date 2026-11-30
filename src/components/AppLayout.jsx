@@ -143,9 +143,9 @@ export default function AppLayout() {
             </kbd>
           </button>
           <div className="flex-1" />
-          <span className="hidden sm:flex items-center gap-1.5 chip bg-slate-100 dark:bg-slate-800 text-slate-500" title={`Turso database — ${status}`}>
+          <span className="hidden sm:flex items-center gap-1.5 chip bg-slate-100 dark:bg-slate-800 text-slate-500" title={`Database connection — ${status}`}>
             <span className={`h-2 w-2 rounded-full ${status === 'online' ? 'bg-emerald-500' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-500 animate-pulse'}`} />
-            {status === 'online' ? 'Turso' : status === 'offline' ? 'Offline' : 'Syncing'}
+            {status === 'online' ? 'Connected' : status === 'offline' ? 'Offline' : 'Syncing'}
           </span>
           <div className="relative">
             <button className="btn-ghost !p-2 relative" onClick={() => setNotifOpen((o) => !o)}>

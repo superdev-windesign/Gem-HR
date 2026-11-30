@@ -5,7 +5,7 @@ import cors from 'cors'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ensureSchema, readState, writeState } from './db.js'
+import { ensureSchema, readState, writeState, client, databaseKind } from './db.js'
 import { buildSeed, buildEmpty } from '../src/lib/seed.js'
 import { requireAuth, authEnabled } from './auth.js'
 
@@ -22,7 +22,14 @@ export function createApp() {
 
   const router = express.Router()
 
-  router.get('/health', (_req, res) => res.json({ ok: true, db: 'turso', authEnabled }))
+  router.get('/health', async (_req, res) => {
+    try {
+      await client.execute('SELECT 1')
+      res.json({ ok: true, db: databaseKind, authEnabled })
+    } catch {
+      res.status(503).json({ ok: false, db: databaseKind, authEnabled })
+    }
+  })
 
   router.get('/me', requireAuth, (req, res) => res.json({ user: req.user, authEnabled }))
 

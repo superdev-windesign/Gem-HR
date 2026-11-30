@@ -8,6 +8,9 @@ const ALLOWED = (process.env.ALLOWED_EMAILS || '')
   .filter(Boolean)
 
 export const authEnabled = Boolean(CLIENT_ID)
+if (process.env.NODE_ENV === 'production' && (!authEnabled || !ALLOWED.length)) {
+  throw new Error('Production requires GOOGLE_CLIENT_ID and a non-empty ALLOWED_EMAILS list.')
+}
 const oauth = authEnabled ? new OAuth2Client(CLIENT_ID) : null
 
 if (!authEnabled) {

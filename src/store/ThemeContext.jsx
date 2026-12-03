@@ -1,19 +1,25 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useState } from 'react'
+import { ThemeProvider as DsThemeProvider } from '@windesign-ds/react'
 
+// The design system's ThemeProvider owns light/dark (data-theme on <html>).
+// This wrapper keeps the app's own storage key and the { theme, setTheme, toggle } API.
 const ThemeCtx = createContext(null)
+const KEY = 'wd-theme'
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem('wd-theme') || 'light')
-
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === 'dark') root.classList.add('dark')
-    else root.classList.remove('dark')
-    localStorage.setItem('wd-theme', theme)
-  }, [theme])
-
-  const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-  return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>
+  const [theme, setThemeState] = useState(() => {
+    try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' }
+  })
+  const setTheme = (t) => {
+    setThemeState(t)
+    try { localStorage.setItem(KEY, t) } catch {}
+  }
+  const toggle = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  return (
+    <DsThemeProvider theme={theme} storageKey={null} brandStorageKey={null} accentStorageKey={null}>
+      <ThemeCtx.Provider value={{ theme, setTheme, toggle }}>{children}</ThemeCtx.Provider>
+    </DsThemeProvider>
+  )
 }
 
 export const useTheme = () => useContext(ThemeCtx)

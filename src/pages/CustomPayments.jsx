@@ -3,10 +3,10 @@ import {
   RiAddLine, RiArrowLeftDownLine, RiArrowRightUpLine, RiCloseLine, RiDeleteBinLine, RiFileCopyLine, RiGroupLine, RiHandCoinLine, RiPencilLine, RiWallet3Line,
 } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
-import { PageHeader, Card, StatCard, Avatar, Badge, Modal, Field, Input, Textarea, Select, EmptyState, useConfirm } from '../components/ui'
+import { PageHeader, Card, StatCard, StatGroup, Avatar, Badge, Modal, Field, Input, Textarea, Select, EmptyState, useConfirm } from '../components/ui'
 import { money, fmtDate, todayISO } from '../lib/format'
 
-import { Button, IconButton } from '@windesign-ds/react';
+import { Button, IconButton, RadioCard, RadioGroup, SegmentedControl, SegmentedControlItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
 
 // Add / edit a single ledger entry (given out or received back)
 function PaymentModal({ open, onClose, personName, initial, defaultType }) {
@@ -24,13 +24,10 @@ function PaymentModal({ open, onClose, personName, initial, defaultType }) {
   return (
     <Modal open={open} onClose={onClose} title={`${editing ? 'Edit' : 'Add'} entry — ${personName}`} size="sm"
       footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>{editing ? 'Save' : 'Add Entry'}</Button></>}>
-      <Field label="Type" className="mb-3">
-        <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-          {[{ v: 'given', l: '↑ Paid / Given' }, { v: 'received', l: '↓ Got Back' }].map((o) => (
-            <button key={o.v} onClick={() => set('type', o.v)} className={`flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold transition ${f.type === o.v ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm' : 'text-slate-500'}`}>{o.l}</button>
-          ))}
-        </div>
-      </Field>
+      <SegmentedControl aria-label="Entry type" className="mb-4 w-full" selectedKeys={[f.type]} onSelectionChange={(k) => { const v = [...k][0]; if (v) set('type', v) }}>
+        <SegmentedControlItem id="given" className="flex-1">Paid / Given</SegmentedControlItem>
+        <SegmentedControlItem id="received" className="flex-1">Got Back</SegmentedControlItem>
+      </SegmentedControl>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date"><Input type="date" value={f.date} onChange={(e) => set('date', e.target.value)} /></Field>
         <Field label="Amount (₹)"><Input type="number" value={f.amount} onChange={(e) => set('amount', e.target.value)} autoFocus /></Field>
@@ -46,8 +43,8 @@ function DuplicateModal({ open, onClose, payment }) {
   if (!payment) return null
   return (
     <Modal open={open} onClose={onClose} title="Duplicate for coming months" size="sm"
-      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button leadingIcon={RiFileCopyLine} onPress={() => { duplicatePayment(payment.id, Number(months) || 1); onClose() }}>Create{months}entries</Button></>}>
-      <p className="text-sm text-slate-500 mb-4">Creates copies of <b>{money(payment.amount)}</b> for the next months (from {fmtDate(payment.date)}), same amount. You can edit any amount afterwards.</p>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button leadingIcon={RiFileCopyLine} onPress={() => { duplicatePayment(payment.id, Number(months) || 1); onClose() }}>Create {months} entries</Button></>}>
+      <p className="mb-4 text-body-sm text-fg-secondary">Creates copies of <b>{money(payment.amount)}</b> for the next months (from {fmtDate(payment.date)}), same amount. You can edit any amount afterwards.</p>
       <Field label="Number of following months"><Input type="number" min="1" max="36" value={months} onChange={(e) => setMonths(e.target.value)} /></Field>
     </Modal>
   );
@@ -117,122 +114,92 @@ export default function CustomPayments() {
       <PageHeader title="Custom Payments" subtitle="Track money you pay people & what you get back" icon={RiHandCoinLine}
         actions={<Button leadingIcon={RiAddLine} onPress={() => setPersonModal(true)}>Add Person</Button>} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <StatGroup className="mb-6">
         <StatCard label="People" value={customPeople.length} icon={RiGroupLine} tone="brand" />
         <StatCard label="Total Given" value={money(grand.given)} sub="Paid out" icon={RiArrowRightUpLine} tone="red" />
         <StatCard label="Total Got Back" value={money(grand.received)} sub="Received" icon={RiArrowLeftDownLine} tone="green" />
         <StatCard label="Net Outstanding" value={money(grand.balance)} sub="Given − Got back" icon={RiWallet3Line} tone={grand.balance >= 0 ? 'amber' : 'green'} />
-      </div>
+      </StatGroup>
 
       {customPeople.length === 0 ? (
         <Card><EmptyState icon={RiHandCoinLine} title="No people yet" hint="Add a person, then log the payments you make to them and any amount you get back." action={<Button leadingIcon={RiAddLine} onPress={() => setPersonModal(true)}>Add Person</Button>} /></Card>
       ) : (
         <div className="grid lg:grid-cols-3 gap-4">
           {/* People list */}
-          <div className="space-y-2">
+          <RadioGroup aria-label="People" value={selected?.id ?? null} onChange={setSelectedId} className="flex flex-col gap-2">
             {customPeople.map((p) => {
               const t = totals[p.id] || { given: 0, received: 0, balance: 0 }
-              const active = selected?.id === p.id
               return (
-                <button key={p.id} onClick={() => setSelectedId(p.id)}
-                  className={`w-full text-left card !p-3 transition ${active ? 'ring-2 ring-brand-500' : 'hover:shadow-soft'}`}>
-                  <div className="flex items-center gap-3">
-                    <Avatar name={p.name} size={38} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold truncate">{p.name}</p>
-                      <p className="text-xs text-slate-400 truncate">Given {money(t.given)} · Got {money(t.received)}</p>
+                <RadioCard
+                  key={p.id}
+                  value={p.id}
+                  title={<span className="block truncate" title={p.name}>{p.name}</span>}
+                  description={<span className="block truncate">Given {money(t.given)} · Got {money(t.received)}</span>}
+                  extra={
+                    <div className="shrink-0 text-end">
+                      <p className={`text-body-sm-strong tabular-nums ${t.balance > 0 ? 'text-status-warning-text' : t.balance < 0 ? 'text-status-success-text' : 'text-fg-tertiary'}`}>{money(t.balance)}</p>
+                      <p className="text-caption text-fg-tertiary">balance</p>
                     </div>
-                    <div className="text-right">
-                      <p className={`font-bold text-sm ${t.balance > 0 ? 'text-amber-600' : t.balance < 0 ? 'text-emerald-600' : 'text-slate-400'}`}>{money(t.balance)}</p>
-                      <p className="text-[10px] text-slate-400">balance</p>
-                    </div>
-                  </div>
-                </button>
+                  }
+                />
               )
             })}
-          </div>
+          </RadioGroup>
 
           {/* Ledger */}
           {selected && (
-            <Card className="lg:col-span-2 !p-0 overflow-hidden">
-              <div className="p-5 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={selected.name} size={44} />
-                    <div>
-                      <p className="font-bold text-lg">{selected.name}</p>
-                      {selected.note && <p className="text-xs text-slate-400">{selected.note}</p>}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      leadingIcon={RiArrowLeftDownLine}
-                      onPress={() => setPayModal({ personId: selected.id, defaultType: 'received' })}
-                      variant='secondary'
-                      size='sm'>Got Back</Button>
-                    <Button
-                      leadingIcon={RiAddLine}
-                      onPress={() => setPayModal({ personId: selected.id, defaultType: 'given' })}
-                      size='sm'>Add Payment</Button>
-                  </div>
+            <Card
+              className="lg:col-span-2"
+              title={selected.name}
+              description={selected.note}
+              action={
+                <div className="flex gap-2">
+                  <Button leadingIcon={RiArrowLeftDownLine} variant="secondary" size="sm" onPress={() => setPayModal({ personId: selected.id, defaultType: 'received' })}>Got Back</Button>
+                  <Button leadingIcon={RiAddLine} size="sm" onPress={() => setPayModal({ personId: selected.id, defaultType: 'given' })}>Add Payment</Button>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-4">
-                  <div className="rounded-lg bg-rose-500/10 p-2.5 text-center"><p className="text-xs text-slate-400">Given</p><p className="font-bold text-rose-600">{money(st.given)}</p></div>
-                  <div className="rounded-lg bg-emerald-500/10 p-2.5 text-center"><p className="text-xs text-slate-400">Got Back</p><p className="font-bold text-emerald-600">{money(st.received)}</p></div>
-                  <div className="rounded-lg bg-amber-500/10 p-2.5 text-center"><p className="text-xs text-slate-400">Balance</p><p className="font-bold text-amber-600">{money(st.balance)}</p></div>
-                </div>
+              }
+              footer={<Button leadingIcon={RiDeleteBinLine} variant="danger" size="sm" onPress={() => removePerson(selected)}>Delete {selected.name}</Button>}
+              panelClassName="overflow-hidden"
+            >
+              <div className="grid grid-cols-3 gap-px border-b border-line bg-line">
+                {[['Given', st.given, 'text-fg-danger'], ['Got Back', st.received, 'text-status-success-text'], ['Balance', st.balance, 'text-status-warning-text']].map(([label, v, tone]) => (
+                  <div key={label} className="min-w-0 bg-surface px-4 py-3">
+                    <p className="truncate text-caption text-fg-tertiary">{label}</p>
+                    <p className={`truncate text-body-md-strong tabular-nums ${tone}`} title={money(v)}>{money(v)}</p>
+                  </div>
+                ))}
               </div>
 
               {ledger.length === 0 ? (
-                <div className="p-5"><EmptyState icon={RiWallet3Line} title="No entries yet" hint="Add a payment you made, then duplicate it across coming months." /></div>
+                <EmptyState icon={RiWallet3Line} title="No entries yet" hint="Add a payment you made, then duplicate it across coming months." />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-slate-50 dark:bg-slate-900/60"><tr><th className="th">Date</th><th className="th">Type</th><th className="th">Note</th><th className="th text-right">Amount</th><th className="th text-right">Actions</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {ledger.map((x) => (
-                        <tr key={x.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="td whitespace-nowrap">{fmtDate(x.date)}</td>
-                          <td className="td">{x.type === 'received' ? <Badge tone="Paid">Got Back</Badge> : <Badge tone="Overdue">Given</Badge>}</td>
-                          <td className="td text-slate-500">{x.note || '—'}</td>
-                          <td className={`td text-right font-semibold ${x.type === 'received' ? 'text-emerald-600' : 'text-rose-600'}`}>{x.type === 'received' ? '+ ' : '− '}{money(x.amount)}</td>
-                          <td className="td text-right">
-                            <div className="flex justify-end gap-1">
-                              {x.type === 'given' && <IconButton
-                                icon={RiFileCopyLine}
-                                onPress={() => setDupModal(x)}
-                                variant='ghost'
-                                size='sm'
-                                aria-label='Duplicate for coming months' />}
-                              <IconButton
-                                icon={RiPencilLine}
-                                onPress={() => setPayModal({ entry: x })}
-                                variant='ghost'
-                                size='sm'
-                                aria-label='Edit' />
-                              <IconButton
-                                icon={RiDeleteBinLine}
-                                onPress={() => removeEntry(x)}
-                                variant='ghost'
-                                size='sm'
-                                aria-label='Delete'
-                                className='text-rose-500' />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table aria-label={`Payments with ${selected.name}`}>
+                  <TableHeader>
+                    <TableHead id="date" label="Date" isRowHeader />
+                    <TableHead id="type" label="Type" />
+                    <TableHead id="note" label="Note" />
+                    <TableHead id="amount" label="Amount" className="text-end" />
+                    <TableHead id="actions" label="Actions" hideLabel className="w-32" />
+                  </TableHeader>
+                  <TableBody items={ledger}>
+                    {(x) => (
+                      <TableRow id={x.id}>
+                        <TableCell className="whitespace-nowrap">{fmtDate(x.date)}</TableCell>
+                        <TableCell>{x.type === 'received' ? <Badge tone="Paid">Got Back</Badge> : <Badge tone="Overdue">Given</Badge>}</TableCell>
+                        <TableCell><span className="block truncate text-fg-tertiary" title={x.note}>{x.note || '—'}</span></TableCell>
+                        <TableCell className={`text-end tabular-nums text-body-sm-strong ${x.type === 'received' ? 'text-status-success-text' : 'text-fg-danger'}`}>{x.type === 'received' ? '+ ' : '− '}{money(x.amount)}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1">
+                            {x.type === 'given' && <IconButton icon={RiFileCopyLine} variant="ghost" size="sm" aria-label="Duplicate for coming months" onPress={() => setDupModal(x)} />}
+                            <IconButton icon={RiPencilLine} variant="ghost" size="sm" aria-label="Edit entry" onPress={() => setPayModal({ entry: x })} />
+                            <IconButton icon={RiDeleteBinLine} variant="ghost" size="sm" aria-label="Delete entry" onPress={() => removeEntry(x)} />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               )}
-
-              <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800">
-                <Button
-                  leadingIcon={RiDeleteBinLine}
-                  onPress={() => removePerson(selected)}
-                  variant='tertiary'
-                  className='text-rose-600 -ml-2'>Delete{selected.name}</Button>
-              </div>
             </Card>
           )}
         </div>

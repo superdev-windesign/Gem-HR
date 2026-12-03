@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { RiAwardLine, RiBankCardLine, RiBarChartBoxLine, RiBillLine, RiBuilding2Line, RiDownloadLine, RiFileTextLine, RiGroupLine, RiLineChartLine, RiPulseLine } from '@remixicon/react'
 import { useStore, toINR } from '../store/StoreContext'
-import { PageHeader, Card, Tabs, Badge } from '../components/ui'
+import { PageHeader, Card, Badge, EmptyState } from '../components/ui'
 import { exportCSV, exportExcel, exportJSON } from '../lib/export'
 import { money, compactMoney, fmtDate, fmtDateTime, relativeTime } from '../lib/format'
 
-import { Button } from '@windesign-ds/react';
+import { Button, Tab, TabList, Tabs, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
 
 const REPORTS = [
   { value: 'employees', label: 'Employees', icon: RiGroupLine },
@@ -61,41 +61,46 @@ export default function Reports() {
           <Button leadingIcon={RiFileTextLine} onPress={() => window.print()}>Print / PDF</Button>
         </>} />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
-        {REPORTS.map((r) => (
-          <button key={r.value} onClick={() => setReport(r.value)} className={`card !p-3 flex items-center gap-2.5 text-left transition ${report === r.value ? 'ring-2 ring-brand-500' : ''}`}>
-            <div className="grid place-items-center h-9 w-9 rounded-lg bg-brand-600/10 text-brand-600 shrink-0"><r.icon size={16} /></div>
-            <div className="min-w-0"><p className="text-sm font-semibold truncate">{r.label}</p><p className="text-xs text-slate-400">{data[r.value].rows.length} rows</p></div>
-          </button>
-        ))}
-      </div>
-
-      <div id="print-area" className="card !p-0 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="font-bold flex items-center gap-2"><meta.icon size={18} className="text-brand-600" /> {meta.label} Report</h3>
-          <span className="text-xs text-slate-400">{current.rows.length} records · generated {fmtDate(new Date())}</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-              <tr>{current.cols.map((c) => <th key={c.key} className="th">{c.label}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {current.rows.length === 0 ? (
-                <tr><td className="td text-center text-slate-400 py-10" colSpan={current.cols.length}>No data for this report yet.</td></tr>
-              ) : current.rows.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  {current.cols.map((c) => {
+      <Card
+        id="print-area"
+        title={`${meta.label} report`}
+        description={`${current.rows.length} records · generated ${fmtDate(new Date())}`}
+        toolbar={
+          <div className="-mx-1 w-full overflow-x-auto px-1 print:hidden">
+            <Tabs selectedKey={report} onSelectionChange={(k) => setReport(String(k))}>
+              <TabList aria-label="Report">
+                {REPORTS.map((r) => <Tab key={r.value} id={r.value} icon={r.icon} count={data[r.value].rows.length}>{r.label}</Tab>)}
+              </TabList>
+            </Tabs>
+          </div>
+        }
+        panelClassName="overflow-hidden"
+      >
+        {current.rows.length === 0 ? (
+          <EmptyState icon={meta.icon} title="No data for this report yet" />
+        ) : (
+          <Table aria-label={`${meta.label} report`} key={report}>
+            <TableHeader columns={current.cols.map((c, i) => ({ ...c, id: c.key, isRowHeader: i === 0 }))}>
+              {(c) => <TableHead id={c.id} label={c.label} isRowHeader={c.isRowHeader} />}
+            </TableHeader>
+            <TableBody items={current.rows.map((row, i) => ({ row, id: row.id || i }))}>
+              {({ row, id }) => (
+                <TableRow id={id} columns={current.cols.map((c) => ({ ...c, id: c.key }))}>
+                  {(c) => {
                     const v = typeof c.value === 'function' ? c.value(row) : row[c.key]
                     const isMoney = ['ctc', 'gross', 'net', 'totalDeductions', 'total', 'amountPaid', 'amount', 'fromSalary', 'toSalary', 'revenue', 'expense', 'payroll', 'profit', 'inr', 'Collected'].includes(c.key)
-                    return <td key={c.key} className="td">{c.key === 'status' || c.key === 'type' ? <Badge tone="Draft">{v}</Badge> : isMoney ? money(v) : v}</td>
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                    return (
+                      <TableCell textValue={String(v ?? '')} className={isMoney ? 'tabular-nums' : undefined}>
+                        {c.key === 'status' || c.key === 'type' ? <Badge tone="Draft">{v}</Badge> : <span className="block max-w-80 truncate" title={String(v ?? '')}>{isMoney ? money(v) : v}</span>}
+                      </TableCell>
+                    )
+                  }}
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
     </div>
   );
 }

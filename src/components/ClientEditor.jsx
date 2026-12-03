@@ -17,7 +17,7 @@ export default function ClientEditor({open,onClose,client,onSaved}) {
  }
  return (
   <Modal open={open} onClose={onClose} title={client?'Edit Client':'Add Client'} size="lg" footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={save}>Save Client</Button></>}>
-  {error&&<p role="alert" className="text-rose-600 mb-3">{error}</p>}
+  {error&&<p role="alert" className="text-fg-danger mb-3">{error}</p>}
   <div className="grid sm:grid-cols-2 gap-4">
   {[["company","Company / Client Name"],["name","Contact Name"],["email","Email"],["phone","Phone"],["country","Country"]].map(([k,label])=><Field key={k} label={label}><Input aria-label={label} value={form[k]} onChange={e=>{set(k,e.target.value);if(k==='country')set('currency',e.target.value.toLowerCase()==='india'?'INR':'USD')}}/></Field>)}
   <Field label="Currency"><Select aria-label="Client currency" value={form.currency} onChange={e=>set('currency',e.target.value)}>{Object.keys(CURRENCIES).map(c=><option key={c}>{c}</option>)}</Select></Field>

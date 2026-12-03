@@ -44,13 +44,14 @@ function splitClasses(className = '') {
 
 /**
  * A framed card: a soft grey shell holding the title row, content in an inset
- * white panel. `footer` sits in the shell below the panel.
+ * white panel. Filters (`toolbar`) and `footer` sit in the shell around the panel.
  */
-export function Card({ title, description, action, footer, className = '', panelClassName, children, ...rest }) {
+export function Card({ title, description, action, toolbar, footer, className = '', panelClassName, children, ...rest }) {
   const { shell, panel } = splitClasses(className)
   return (
     <DsCard variant="framed" className={`min-w-0 ${shell}`} {...rest}>
       {(title || action) && <CardHeader title={title} description={description} action={action} />}
+      {toolbar && <div className="flex min-w-0 flex-wrap items-center gap-2 px-1 pt-1 pb-2">{toolbar}</div>}
       <CardPanel className={`min-w-0 flex-1 ${panelClassName ?? (panel || 'p-5')}`}>{children}</CardPanel>
       {footer && <div className="flex min-w-0 items-center gap-2 px-3 pt-2 pb-1.5">{footer}</div>}
     </DsCard>
@@ -173,7 +174,7 @@ export function Avatar({ name = '', src, size = 40 }) {
       alt={src ? name : ''}
       initials={initials(name)}
       style={big}
-      className="font-sans"
+      className={`font-sans ${size <= 24 ? "text-micro-emphasis" : size <= 36 ? "text-caption-strong" : "text-body-md-strong"}`}
     />
   )
 }
@@ -241,7 +242,7 @@ const toMonth = (s) => {
 }
 const pad = (n) => String(n).padStart(2, '0')
 
-export function Input({ type = 'text', value, onChange, label, placeholder, disabled, required, readOnly, className = '', 'aria-label': ariaLabel, autoFocus, min, max, step, name, id }) {
+export function Input({ type = 'text', value, onChange, label, placeholder, disabled, required, readOnly, className = '', 'aria-label': ariaLabel, autoFocus, min, max, step, name, id, maxLength }) {
   if (type === 'date') {
     return (
       <DatePickerField
@@ -285,6 +286,7 @@ export function Input({ type = 'text', value, onChange, label, placeholder, disa
       step={step}
       name={name}
       id={id}
+      maxLength={maxLength}
       className={`w-full ${className}`}
     />
   )

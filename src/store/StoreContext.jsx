@@ -1,4 +1,5 @@
 import { nextNumber, reserveNumber, mergeInvoiceImport, validateInvoice } from '../lib/invoicing.js'
+import { Alert, Button } from '@windesign-ds/react'
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { buildSeed, buildEmpty } from '../lib/seed'
 import { uid, monthKey } from '../lib/format'
@@ -474,7 +475,7 @@ export function StoreProvider({ children }) {
     updateSettings,
   }
 
-  return <StoreCtx.Provider value={value}>{saveError&&<div role="alert" className="fixed bottom-4 left-4 right-4 z-[100] rounded-xl bg-rose-700 text-white p-4 shadow-xl">Changes could not be saved: {saveError} <button className="underline font-bold ml-2" onClick={()=>window.location.reload()}>Reload saved data</button></div>}{children}</StoreCtx.Provider>
+  return <StoreCtx.Provider value={value}>{saveError&&<div className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-2xl shadow-overlay"><Alert tone="danger" announce="assertive" title="Changes could not be saved" actions={<Button size="sm" variant="secondary" onPress={()=>window.location.reload()}>Reload saved data</Button>}>{saveError}</Alert></div>}{children}</StoreCtx.Provider>
 }
 
 export const useStore = () => {

@@ -1,7 +1,7 @@
 import { Component } from 'react'
 import { RiAlertLine, RiArrowGoBackLine } from '@remixicon/react'
 
-import { Button } from '@windesign-ds/react';
+import { Button, Card, CardPanel, EmptyState } from '@windesign-ds/react'
 
 // Catches render-time errors so a crash shows a message instead of a blank screen.
 export default class ErrorBoundary extends Component {
@@ -19,17 +19,19 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.error) {
       return (
-        <div className="max-w-lg mx-auto mt-10 card text-center">
-          <div className="grid place-items-center h-14 w-14 rounded-panel bg-status-danger text-fg-danger mx-auto mb-4">
-            <RiAlertLine size={26} />
-          </div>
-          <h2 className="text-title-sm-strong font-bold text-fg">Something went wrong on this page</h2>
-          <p className="text-body-sm text-fg-tertiary mt-1 mb-4 break-words">{String(this.state.error?.message || this.state.error)}</p>
-          <div className="flex gap-2 justify-center">
-            <Button leadingIcon={RiArrowGoBackLine} onPress={this.reset} variant='secondary'>Try again</Button>
-            <Button onPress={() => (window.location.href = '/')}>Go to Dashboard</Button>
-          </div>
-        </div>
+        <Card variant="framed" className="mx-auto mt-10 max-w-lg">
+          <CardPanel>
+            <EmptyState
+              icon={RiAlertLine}
+              title="Something went wrong on this page"
+              description={<span className="break-words">{String(this.state.error?.message || this.state.error)}</span>}
+              actions={<>
+                <Button leadingIcon={RiArrowGoBackLine} onPress={this.reset} variant="secondary">Try again</Button>
+                <Button onPress={() => (window.location.href = '/')}>Go to Dashboard</Button>
+              </>}
+            />
+          </CardPanel>
+        </Card>
       );
     }
     return this.props.children

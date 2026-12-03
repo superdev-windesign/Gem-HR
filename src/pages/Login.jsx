@@ -1,50 +1,48 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { RiErrorWarningLine, RiMoonLine, RiShieldCheckLine, RiSunLine } from '@remixicon/react'
+import { RiMoonLine, RiShieldCheckLine, RiSunLine } from '@remixicon/react'
 import { useAuth } from '../store/AuthContext'
 import { useTheme } from '../store/ThemeContext'
 
-import { Button } from '@windesign-ds/react';
+import { Alert, SegmentedControl, SegmentedControlItem } from '@windesign-ds/react'
 
 export default function Login() {
   const { login, error, setError } = useAuth()
-  const { theme, toggle } = useTheme()
+  const { theme, setTheme } = useTheme()
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-muted">
+    <div className="grid min-h-dvh bg-canvas lg:grid-cols-2">
       {/* Brand panel */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-accent-600 to-accent-800 text-on-action relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute bottom-0 -left-20 h-72 w-72 rounded-full bg-scrim blur-2xl" />
-        <div className="flex items-center gap-2.5 relative">
-          <div className="grid place-items-center h-10 w-10 rounded-control-md bg-surface text-accent-700 font-extrabold">W</div>
-          <span className="font-extrabold text-title-sm-strong">Windesign OS</span>
+      <div className="hidden p-3 lg:flex">
+        <div className="flex flex-1 flex-col justify-between rounded-surface border border-line bg-muted p-12">
+          <div className="flex items-center gap-2.5">
+            <div className="grid size-10 place-items-center rounded-control-md bg-accent-600 text-body-md-strong text-on-action shadow-raised">W</div>
+            <span className="text-title-sm-strong text-fg">Windesign OS</span>
+          </div>
+          <div>
+            <h1 className="text-display-sm text-fg">Run your entire<br />business from<br />one workspace.</h1>
+            <p className="mt-4 max-w-md text-body-md text-fg-secondary">Employees, payroll, invoices, clients, expenses, documents and finance, unified, secure and always in sync.</p>
+          </div>
+          <p className="text-body-sm text-fg-tertiary">© {new Date().getFullYear()} Windesign Studio</p>
         </div>
-        <div className="relative">
-          <h1 className="text-display-sm font-extrabold leading-tight">Run your entire<br />business from<br />one workspace.</h1>
-          <p className="mt-4 text-white/80 max-w-md">Employees, payroll, invoices, clients, expenses, documents and finance — unified, secure and always in sync.</p>
-        </div>
-        <p className="relative text-body-sm text-white/60">© {new Date().getFullYear()} Windesign Studio</p>
       </div>
 
       {/* Auth panel */}
-      <div className="flex flex-col items-center justify-center p-6 sm:p-12 relative">
-        <Button onPress={toggle} variant='tertiary' className='absolute top-5 right-5'>{theme === 'dark' ? <RiSunLine size={20} /> : <RiMoonLine size={20} />}</Button>
+      <div className="relative flex flex-col items-center justify-center p-6 sm:p-12">
+        <SegmentedControl className="absolute end-5 top-5" aria-label="Theme" selectedKeys={[theme]} onSelectionChange={(k) => { const v = [...k][0]; if (v) setTheme(v) }}>
+          <SegmentedControlItem id="light" aria-label="Light theme"><RiSunLine className="size-4" /></SegmentedControlItem>
+          <SegmentedControlItem id="dark" aria-label="Dark theme"><RiMoonLine className="size-4" /></SegmentedControlItem>
+        </SegmentedControl>
 
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8 justify-center">
-            <div className="grid place-items-center h-10 w-10 rounded-control-md bg-accent-600 text-on-action font-extrabold">W</div>
-            <span className="font-extrabold text-title-sm-strong text-fg">Windesign OS</span>
+            <div className="grid size-10 place-items-center rounded-control-md bg-accent-600 text-body-md-strong text-on-action shadow-raised">W</div>
+            <span className="text-title-sm-strong text-fg">Windesign OS</span>
           </div>
 
-          <h2 className="text-title-lg-strong font-bold text-fg">Welcome back</h2>
-          <p className="text-fg-tertiary mt-1 mb-8">Sign in with your authorized Google account to continue.</p>
+          <h2 className="text-title-lg-strong text-fg">Welcome back</h2>
+          <p className="mt-1 mb-8 text-body-md text-fg-tertiary">Sign in with your authorized Google account to continue.</p>
 
-          {error && (
-            <div className="flex items-start gap-2 rounded-control-md bg-status-danger text-fg-danger px-4 py-3 mb-5 text-body-sm">
-              <RiErrorWarningLine size={18} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
+          {error && <Alert tone="danger" className="mb-5" title={error} />}
 
           <div className="flex justify-center [color-scheme:light]">
             <GoogleLogin
@@ -58,8 +56,8 @@ export default function Login() {
             />
           </div>
 
-          <div className="flex items-center gap-2 mt-8 text-caption text-fg-tertiary">
-            <RiShieldCheckLine size={14} />
+          <div className="mt-8 flex items-start gap-2 text-caption text-fg-tertiary">
+            <RiShieldCheckLine className="mt-px size-3.5 shrink-0" aria-hidden />
             <span>Access is restricted to approved accounts. Your identity is verified by Google.</span>
           </div>
         </div>

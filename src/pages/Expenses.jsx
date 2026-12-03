@@ -3,7 +3,7 @@ import { RiAddLine, RiArrowRightDownLine, RiBankCardLine, RiDeleteBinLine, RiDow
 import { useStore } from '../store/StoreContext'
 import { PageHeader, Card, StatCard, StatGroup, SearchInput, Select, Modal, Field, Input, Textarea, Badge, EmptyState, Tabs, useConfirm } from '../components/ui'
 import { BarTrend, Donut } from '../components/Charts'
-import { money, compactMoney, fmtDate, todayISO, monthKey, monthLabel, uid } from '../lib/format'
+import { money, compactMoney, fmtDate, todayISO, monthKey, uid } from '../lib/format'
 import { exportCSV, exportExcel } from '../lib/export'
 
 import { Button, ComboBox, ComboBoxItem, IconButton, ProgressBar, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'

@@ -1,13 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { Button, Link } from '@windesign-ds/react'
 import {
-  RiAddLine, RiArrowRightDownLine, RiArrowRightUpLine, RiAwardLine, RiBillLine, RiFileTextLine, RiGraduationCapLine,
-  RiGroupLine, RiLineChartLine, RiMoneyDollarCircleLine, RiMoneyRupeeCircleLine, RiTimeLine, RiUserFollowLine, RiWallet3Line,
+  RiAddLine, RiArrowRightDownLine, RiArrowRightUpLine, RiAwardLine, RiBillLine, RiGraduationCapLine, RiGroupLine, RiLineChartLine, RiMoneyDollarCircleLine, RiMoneyRupeeCircleLine, RiTimeLine,
 } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { StatCard, StatGroup, Card, PageHeader, Avatar, Badge } from '../components/ui'
 import { AreaTrend, BarTrend, LineTrend } from '../components/Charts'
-import { money, compactMoney, fmtDate, relativeTime, monthLabel } from '../lib/format'
+import { money, compactMoney, fmtDate, relativeTime } from '../lib/format'
 
 // A framed list card with a "View all" link in the shell.
 function Section({ title, to, children }) {

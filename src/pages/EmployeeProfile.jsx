@@ -1,17 +1,15 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import {
-  RiArrowLeftLine, RiArrowRightSLine, RiArrowUpCircleLine, RiAwardLine, RiBillLine, RiBriefcaseLine, RiCalendarLine, RiDeleteBinLine, RiDownloadLine,
-  RiEditLine, RiFileAddLine, RiFileTextLine, RiGraduationCapLine, RiMailLine, RiMapPinLine, RiPhoneLine, RiQuillPenLine, RiTimeLine,
-  RiUserLine, RiWallet3Line,
+  RiArrowLeftLine, RiArrowUpCircleLine, RiAwardLine, RiBillLine, RiBriefcaseLine, RiCalendarLine, RiDeleteBinLine, RiDownloadLine, RiEditLine, RiFileAddLine, RiFileTextLine, RiGraduationCapLine, RiMailLine, RiMapPinLine, RiPhoneLine, RiQuillPenLine, RiTimeLine, RiUserLine, RiWallet3Line,
 } from '@remixicon/react'
 import { useStore, splitTotalPay, monthlyEntitlement, monthsBetween } from '../store/StoreContext'
-import { PageHeader, Card, Avatar, Badge, Tabs, Modal, Field, Input, Select, Textarea, useConfirm, EmptyState } from '../components/ui'
+import { Card, Avatar, Badge, Tabs, Modal, Field, Input, Select, Textarea, useConfirm, EmptyState } from '../components/ui'
 import { money, fmtDate, fmtDateTime } from '../lib/format'
 import { offerLetterHTML, internshipOfferLetterHTML, appointmentLetterHTML, promotionLetterHTML, payslipHTML, payslipBundleHTML } from '../lib/documents'
 import { exportPDF, exportDOC } from '../lib/export'
 
-import { Button, IconButton } from '@windesign-ds/react';
+import { Button, IconButton, Chip, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Input as DsInput } from '@windesign-ds/react'
 
 function InfoRow({ icon: Icon, label, value }) {
   return (
@@ -19,7 +17,7 @@ function InfoRow({ icon: Icon, label, value }) {
       <Icon size={16} className="text-fg-tertiary mt-0.5 shrink-0" />
       <div className="min-w-0">
         <p className="text-caption text-fg-tertiary">{label}</p>
-        <p className="text-body-sm font-medium text-fg break-words">{value || '—'}</p>
+        <p className="break-words text-body-sm-strong text-fg">{value || '—'}</p>
       </div>
     </div>
   )
@@ -30,9 +28,9 @@ function SalaryRow({ label, value, deduction, disabled }) {
     <div className="flex justify-between py-1.5 text-body-sm">
       <span className="text-fg-tertiary">{label}</span>
       {disabled ? (
-        <span className="font-semibold text-fg-tertiary">Disabled</span>
+        <span className="text-body-sm-strong text-fg-tertiary">Disabled</span>
       ) : (
-        <span className={`font-semibold ${deduction ? 'text-fg-danger' : 'text-fg'}`}>{deduction ? '− ' : ''}{money(value)}</span>
+        <span className={`text-body-sm-strong tabular-nums ${deduction ? 'text-fg-danger' : 'text-fg'}`}>{deduction ? '− ' : ''}{money(value)}</span>
       )}
     </div>
   )
@@ -77,16 +75,16 @@ function OfferModal({ emp, open, onClose }) {
         <Field label="Probation"><Input value={d.probation} onChange={(e) => set('probation', e.target.value)} /></Field>
         <Field label="Notice Period"><Input value={d.notice} onChange={(e) => set('notice', e.target.value)} /></Field>
       </div>
-      <p className="label mt-4">Salary Structure (Monthly)</p>
+      <p className="mt-5 mb-2 text-body-md-strong text-fg">Salary structure (monthly)</p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Field label="Basic"><Input type="number" value={d.basic} onChange={(e) => set('basic', e.target.value)} /></Field>
         <Field label="HRA"><Input type="number" value={d.hra} onChange={(e) => set('hra', e.target.value)} /></Field>
         <Field label="Special"><Input type="number" value={d.special} onChange={(e) => set('special', e.target.value)} /></Field>
         <Field label="Other"><Input type="number" value={d.other} onChange={(e) => set('other', e.target.value)} /></Field>
       </div>
-      <div className="mt-4 flex gap-4 rounded-control-md bg-accent-600/10 p-4">
-        <div><p className="text-caption text-fg-tertiary">Monthly Salary</p><p className="text-title-sm-strong font-bold text-accent-600">{money(monthly)}</p></div>
-        <div><p className="text-caption text-fg-tertiary">Annual CTC</p><p className="text-title-sm-strong font-bold text-accent-600">{money(annual)}</p></div>
+      <div className="mt-4 flex gap-6 rounded-control-md border border-line bg-muted p-4">
+        <div><p className="text-caption text-fg-tertiary">Monthly Salary</p><p className="text-title-sm-strong tabular-nums text-accent-600">{money(monthly)}</p></div>
+        <div><p className="text-caption text-fg-tertiary">Annual CTC</p><p className="text-title-sm-strong tabular-nums text-accent-600">{money(annual)}</p></div>
       </div>
     </Modal>
   );
@@ -244,9 +242,9 @@ function PayslipModal({ emp, open, onClose }) {
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               {(() => { const s = splitTotalPay(emp, totalPay); return (
                 <>
-                  <div className="rounded-control-sm bg-accent-600/10 p-2.5"><p className="text-caption text-fg-tertiary">Base Salary</p><p className="font-bold text-accent-600">{money(s.basic)}</p></div>
-                  <div className="rounded-control-sm bg-accent-600/10 p-2.5"><p className="text-caption text-fg-tertiary">Incentive Pay</p><p className="font-bold text-accent-600">{money(s.incentive)}</p></div>
-                  <div className="rounded-control-sm bg-status-success p-2.5"><p className="text-caption text-fg-tertiary">Total</p><p className="font-bold text-status-success-text">{money(s.total)}</p></div>
+                  <div className="rounded-control-md border border-line bg-muted p-2.5"><p className="text-caption text-fg-tertiary">Base Salary</p><p className="text-body-md-strong tabular-nums text-fg">{money(s.basic)}</p></div>
+                  <div className="rounded-control-md border border-line bg-muted p-2.5"><p className="text-caption text-fg-tertiary">Incentive Pay</p><p className="text-body-md-strong tabular-nums text-fg">{money(s.incentive)}</p></div>
+                  <div className="rounded-control-md bg-status-success p-2.5"><p className="text-caption text-status-success-text">Total</p><p className="text-body-md-strong tabular-nums text-status-success-text">{money(s.total)}</p></div>
                 </>
               )})()}
             </div>
@@ -270,38 +268,37 @@ function PayslipModal({ emp, open, onClose }) {
           {!months.length ? (
             <p className="text-body-sm text-fg-danger mt-4">“To Month” must be the same as or after “From Month”.</p>
           ) : (
-            <div className="mt-4 card !p-0 overflow-hidden">
-              <div className="overflow-x-auto max-h-72 overflow-y-auto">
-                <table className="w-full">
-                  <thead className="bg-muted sticky top-0">
-                    <tr>
-                      <th className="th">Month</th><th className="th">Total Pay (₹)</th>
-                      <th className="th text-right">Base Salary</th><th className="th text-right">Incentive</th>
-                      <th className="th">Days</th><th className="th">Loan</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {months.map((m) => {
-                      const r = rowFor(m)
-                      const s = splitTotalPay(emp, r.totalPay)
-                      const blank = r.totalPay === '' || r.totalPay == null
-                      return (
-                        <tr key={m}>
-                          <td className="td font-medium whitespace-nowrap">{label(m)}</td>
-                          <td className="td"><input className="input !py-1.5 w-28" type="number" placeholder="structure" value={r.totalPay} onChange={(e) => setRow(m, 'totalPay', e.target.value)} /></td>
-                          <td className="td text-right font-semibold">{blank ? <span className="text-fg-tertiary">—</span> : money(s.basic)}</td>
-                          <td className="td text-right font-semibold text-accent-600">{blank ? <span className="text-fg-tertiary">—</span> : money(s.incentive)}</td>
-                          <td className="td"><input className="input !py-1.5 w-16" type="number" value={r.workedDays} onChange={(e) => setRow(m, 'workedDays', e.target.value)} /></td>
-                          <td className="td"><input className="input !py-1.5 w-20" type="number" placeholder="0" value={r.loan} onChange={(e) => setRow(m, 'loan', e.target.value)} /></td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex justify-between px-4 py-2.5 border-t border-line text-body-sm">
+            <div className="mt-4 overflow-hidden rounded-control-md border border-line">
+              <Table aria-label="Payslip months" size="sm" stickyHeader containerClassName="max-h-72">
+                <TableHeader>
+                  <TableHead id="month" label="Month" isRowHeader />
+                  <TableHead id="total" label="Total pay (₹)" />
+                  <TableHead id="base" label="Base salary" className="text-end" />
+                  <TableHead id="incentive" label="Incentive" className="text-end" />
+                  <TableHead id="days" label="Days" />
+                  <TableHead id="loan" label="Loan" />
+                </TableHeader>
+                <TableBody items={months.map((m) => ({ id: m }))}>
+                  {({ id: m }) => {
+                    const r = rowFor(m)
+                    const s = splitTotalPay(emp, r.totalPay)
+                    const blank = r.totalPay === '' || r.totalPay == null
+                    return (
+                      <TableRow id={m}>
+                        <TableCell className="whitespace-nowrap text-body-sm-strong text-fg">{label(m)}</TableCell>
+                        <TableCell><DsInput size="sm" className="w-28" type="number" aria-label={`Total pay for ${label(m)}`} placeholder="structure" value={String(r.totalPay ?? '')} onChange={(e) => setRow(m, 'totalPay', e.target.value)} /></TableCell>
+                        <TableCell className="text-end tabular-nums text-body-sm-strong text-fg">{blank ? <span className="text-fg-tertiary">—</span> : money(s.basic)}</TableCell>
+                        <TableCell className="text-end tabular-nums text-body-sm-strong text-accent-600">{blank ? <span className="text-fg-tertiary">—</span> : money(s.incentive)}</TableCell>
+                        <TableCell><DsInput size="sm" className="w-16" type="number" aria-label={`Days worked in ${label(m)}`} value={String(r.workedDays ?? '')} onChange={(e) => setRow(m, 'workedDays', e.target.value)} /></TableCell>
+                        <TableCell><DsInput size="sm" className="w-20" type="number" aria-label={`Loan for ${label(m)}`} placeholder="0" value={String(r.loan ?? '')} onChange={(e) => setRow(m, 'loan', e.target.value)} /></TableCell>
+                      </TableRow>
+                    )
+                  }}
+                </TableBody>
+              </Table>
+              <div className="flex flex-wrap justify-between gap-2 border-t border-line bg-muted px-4 py-2.5 text-body-sm">
                 <span className="text-fg-tertiary">{months.length} month{months.length === 1 ? '' : 's'} · pay date = last day of each month</span>
-                <span className="font-bold">Total: {money(rangeTotal)}</span>
+                <span className="text-body-sm-strong tabular-nums text-fg">Total: {money(rangeTotal)}</span>
               </div>
             </div>
           )}
@@ -421,15 +418,7 @@ const DEPTS = ['Leadership', 'Design', 'Engineering', 'Marketing', 'People', 'Fi
 const ETYPES = ['Full Time', 'Intern', 'Freelancer', 'Contractor']
 
 function Toggle({ on, onChange, label }) {
-  return (
-    <button type="button" onClick={() => onChange(!on)}
-      className={`flex items-center gap-2 text-body-sm font-medium ${on ? 'text-fg' : 'text-fg-tertiary'}`}>
-      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-in-out motion-reduce:transition-none ${on ? 'bg-accent-600' : 'bg-sunken'}`}>
-        <span className={`inline-block h-4 w-4 rounded-full bg-surface transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-in-out motion-reduce:transition-none ${on ? 'translate-x-4' : 'translate-x-0.5'}`} />
-      </span>
-      {label}
-    </button>
-  )
+  return <Switch isSelected={on} onChange={onChange}>{label}</Switch>
 }
 
 function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
@@ -457,7 +446,7 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
     <Modal open={open} onClose={onClose} title={`${titles[section]} — ${emp.name}`} size="lg"
       footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={save}>Save Changes</Button></>}>
       {show('personal') && <>
-      <h4 className="font-bold text-body-sm uppercase tracking-wide text-fg-tertiary mb-3">Personal</h4>
+      <h4 className="mb-3 text-body-md-strong text-fg">Personal</h4>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Full Name"><Input value={f.name || ''} onChange={(e) => set('name', e.target.value)} /></Field>
         <Field label="Email"><Input value={f.email || ''} onChange={(e) => set('email', e.target.value)} /></Field>
@@ -469,7 +458,7 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
       </>}
 
       {show('professional') && <>
-      <h4 className="font-bold text-body-sm uppercase tracking-wide text-fg-tertiary mt-6 mb-3">Professional</h4>
+      <h4 className="mt-6 mb-3 text-body-md-strong text-fg">Professional</h4>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Designation"><Input value={f.designation || ''} onChange={(e) => set('designation', e.target.value)} /></Field>
         <Field label="Department"><Select value={f.department} onChange={(e) => set('department', e.target.value)}>{DEPTS.map((d) => <option key={d}>{d}</option>)}</Select></Field>
@@ -482,7 +471,7 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
       </>}
 
       {show('compensation') && <>
-      <h4 className="font-bold text-body-sm uppercase tracking-wide text-fg-tertiary mt-6 mb-3">Compensation</h4>
+      <h4 className="mt-6 mb-3 text-body-md-strong text-fg">Compensation</h4>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         <Field label="Annual CTC"><Input type="number" value={c.ctc} onChange={(e) => setC('ctc', e.target.value)} /></Field>
         <Field label="Basic"><Input type="number" value={c.basic} onChange={(e) => setC('basic', e.target.value)} /></Field>
@@ -492,7 +481,7 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
         <Field label="Bonus"><Input type="number" value={c.bonus} onChange={(e) => setC('bonus', e.target.value)} /></Field>
       </div>
       <div className="mt-4 rounded-control-md border border-line p-4">
-        <p className="label">Statutory Deductions — enable / disable</p>
+        <p className="mb-3 text-body-sm-strong text-fg">Statutory deductions</p>
         <div className="grid sm:grid-cols-3 gap-4">
           <div className="space-y-2"><Toggle on={enabled('pfEnabled')} onChange={(v) => setC('pfEnabled', v)} label="PF" /><Input type="number" value={c.pf} disabled={!enabled('pfEnabled')} onChange={(e) => setC('pf', e.target.value)} /></div>
           <div className="space-y-2"><Toggle on={enabled('esicEnabled')} onChange={(v) => setC('esicEnabled', v)} label="ESIC" /><Input type="number" value={c.esic} disabled={!enabled('esicEnabled')} onChange={(e) => setC('esic', e.target.value)} /></div>
@@ -522,7 +511,7 @@ export default function EmployeeProfile() {
   const [tab, setTab] = useState('overview')
   const [modal, setModal] = useState(null)
 
-  if (!emp) return <Card><EmptyState title="Employee not found" action={<Link to="/employees" className="btn-primary">Back to directory</Link>} /></Card>
+  if (!emp) return <Card><EmptyState title="Employee not found" action={<Button onPress={() => nav('/employees')}>Back to directory</Button>} /></Card>
 
   const empTimeline = timeline.filter((t) => t.empId === id).sort((a, b) => new Date(b.date) - new Date(a.date))
   const empDocs = documents.filter((d) => d.empId === id)
@@ -551,10 +540,10 @@ export default function EmployeeProfile() {
           <Avatar name={emp.name} src={emp.photo} size={72} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-title-lg-strong font-bold text-fg">{emp.name}</h1>
+              <h1 className="min-w-0 truncate text-title-lg-strong text-fg" title={emp.name}>{emp.name}</h1>
               <Badge>{emp.type}</Badge><Badge>{emp.status}</Badge>
             </div>
-            <p className="text-fg-tertiary">{emp.designation} · {emp.department} · {emp.empId}</p>
+            <p className="truncate text-body-md text-fg-tertiary">{emp.designation} · {emp.department} · {emp.empId}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -592,17 +581,15 @@ export default function EmployeeProfile() {
             )}
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 text-caption text-fg-tertiary">
+        <div className="mt-4 flex flex-wrap gap-2">
           {emp.internId && (
-            <span className="rounded-control-xs bg-status-success text-status-success-text px-2 py-1 font-medium">
-              <RiGraduationCapLine size={11} className="inline mb-0.5 mr-1" />
+            <Chip variant="compact" color="soft" className="text-status-success-text">
+              <RiGraduationCapLine className="size-3.5" aria-hidden />
               Converted from internship {emp.internId}{emp.convertedOn ? ` on ${fmtDate(emp.convertedOn)}` : ''}
-            </span>
+            </Chip>
           )}
-          {isIntern && emp.internDuration && (
-            <span className="rounded-control-xs bg-accent-600/10 text-accent-700 px-2 py-1 font-medium">Duration: {emp.internDuration}</span>
-          )}
-          <span className="rounded-control-xs bg-muted px-2 py-1">Every action is independent — generate documents in any order.</span>
+          {isIntern && emp.internDuration && <Chip variant="compact" color="soft">Duration: {emp.internDuration}</Chip>}
+          <p className="basis-full text-caption text-fg-tertiary">Every action is independent, generate documents in any order.</p>
         </div>
       </Card>
 
@@ -613,48 +600,21 @@ export default function EmployeeProfile() {
 
       {tab === 'overview' && (
         <div className="grid lg:grid-cols-3 gap-4">
-          <Card>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold flex items-center gap-2"><RiUserLine size={16} className="text-accent-600" /> Personal</h3>
-              <IconButton
-                icon={RiEditLine}
-                onPress={() => setModal('edit:personal')}
-                variant='ghost'
-                size='sm'
-                aria-label='Edit personal details' />
-            </div>
+          <Card title="Personal" action={<IconButton icon={RiEditLine} onPress={() => setModal('edit:personal')} variant="ghost" size="sm" aria-label="Edit personal details" />} panelClassName="px-5 py-3">
             <InfoRow icon={RiMailLine} label="Email" value={emp.email} />
             <InfoRow icon={RiPhoneLine} label="Mobile" value={emp.mobile} />
             <InfoRow icon={RiMapPinLine} label="Address" value={emp.address} />
             <InfoRow icon={RiCalendarLine} label="Date of Birth" value={emp.dob && fmtDate(emp.dob)} />
             <InfoRow icon={RiPhoneLine} label="Emergency Contact" value={emp.emergencyContact} />
           </Card>
-          <Card>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold flex items-center gap-2"><RiBriefcaseLine size={16} className="text-accent-600" /> Professional</h3>
-              <IconButton
-                icon={RiEditLine}
-                onPress={() => setModal('edit:professional')}
-                variant='ghost'
-                size='sm'
-                aria-label='Edit professional details' />
-            </div>
+          <Card title="Professional" action={<IconButton icon={RiEditLine} onPress={() => setModal('edit:professional')} variant="ghost" size="sm" aria-label="Edit professional details" />} panelClassName="px-5 py-3">
             <InfoRow icon={RiBriefcaseLine} label="Designation" value={emp.designation} />
             <InfoRow icon={RiBriefcaseLine} label="Department" value={emp.department} />
             <InfoRow icon={RiCalendarLine} label="Joining Date" value={fmtDate(emp.joiningDate)} />
             <InfoRow icon={RiUserLine} label="Reporting Manager" value={emp.manager} />
             <InfoRow icon={RiMapPinLine} label="Work Location" value={emp.location} />
           </Card>
-          <Card>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold flex items-center gap-2"><RiWallet3Line size={16} className="text-accent-600" /> Compensation</h3>
-              <IconButton
-                icon={RiEditLine}
-                onPress={() => setModal('edit:compensation')}
-                variant='ghost'
-                size='sm'
-                aria-label='Edit compensation' />
-            </div>
+          <Card title="Compensation" action={<IconButton icon={RiEditLine} onPress={() => setModal('edit:compensation')} variant="ghost" size="sm" aria-label="Edit compensation" />} panelClassName="px-5 py-3">
             <SalaryRow label="Annual CTC" value={c.ctc} />
             <div className="my-2 border-t border-line" />
             <SalaryRow label="Basic" value={c.basic} />
@@ -673,14 +633,14 @@ export default function EmployeeProfile() {
       {tab === 'timeline' && (
         <Card>
           {empTimeline.length === 0 ? <EmptyState icon={RiTimeLine} title="No timeline events yet" /> : (
-            <ol className="relative border-l-2 border-line ml-3 space-y-5">
+            <ol className="relative ms-3 space-y-5 border-s border-line">
               {empTimeline.map((t) => {
                 const Icon = TL_ICON[t.type] || RiFileTextLine
                 return (
                   <li key={t.id} className="ml-6">
-                    <span className="absolute -left-[13px] grid place-items-center h-6 w-6 rounded-full bg-accent-600 text-on-action"><Icon size={12} /></span>
+                    <span className="absolute -start-3 grid size-6 place-items-center rounded-full border border-line bg-surface text-accent-600 shadow-raised"><Icon className="size-3" aria-hidden /></span>
                     <div className="flex items-center justify-between flex-wrap gap-1">
-                      <p className="font-semibold text-body-sm text-fg">{t.type}</p>
+                      <p className="text-body-sm-strong text-fg">{t.type}</p>
                       <time className="text-caption text-fg-tertiary">{fmtDateTime(t.date)}</time>
                     </div>
                     {t.note && <p className="text-body-sm text-fg-tertiary">{t.note}</p>}
@@ -693,13 +653,13 @@ export default function EmployeeProfile() {
       )}
 
       {tab === 'documents' && (
-        <Card className="!p-0 overflow-hidden">
+        <Card title="Documents" panelClassName="p-0 overflow-hidden">
           {empDocs.length === 0 ? <div className="p-5"><EmptyState icon={RiFileTextLine} title="No documents generated" hint="Use the action buttons above to generate offer letters, payslips and more." /></div> : (
             <div className="divide-y divide-line">
               {empDocs.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="grid place-items-center h-9 w-9 rounded-control-sm bg-accent-600/10 text-accent-600"><RiFileTextLine size={16} /></div>
-                  <div className="flex-1 min-w-0"><p className="font-semibold text-body-sm">{d.type}</p><p className="text-caption text-fg-tertiary">{d.format || 'PDF'} · {fmtDateTime(d.date)}</p></div>
+                  <div className="grid size-9 shrink-0 place-items-center rounded-control-md border border-line bg-surface text-accent-600 shadow-raised"><RiFileTextLine className="size-4" aria-hidden /></div>
+                  <div className="flex-1 min-w-0"><p className="truncate text-body-sm-strong text-fg">{d.type}</p><p className="text-caption text-fg-tertiary">{d.format || 'PDF'} · {fmtDateTime(d.date)}</p></div>
                 </div>
               ))}
             </div>
@@ -708,26 +668,26 @@ export default function EmployeeProfile() {
       )}
 
       {tab === 'payslips' && (
-        <Card className="!p-0 overflow-hidden">
+        <Card title="Payslips" panelClassName="p-0 overflow-hidden">
           {empSlips.length === 0 ? <div className="p-5"><EmptyState icon={RiBillLine} title="No payslips generated" action={<Button onPress={() => setModal('payslip')}>Generate Payslip</Button>} /></div> : (
             <div className="divide-y divide-line">
               {empSlips.map((s) => (
-                <div key={s.id} className="flex items-center justify-between px-5 py-3">
-                  <div>
-                    <p className="font-semibold text-body-sm">{s.monthLabel}</p>
+                <div key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div className="min-w-0">
+                    <p className="text-body-sm-strong text-fg">{s.monthLabel}</p>
                     <p className="text-caption text-fg-tertiary">
                       Base {money(s.earnings?.basic)} · Incentive {money(s.earnings?.bonus)} · Deductions {money(s.totalDeductions)}
-                      {s.totalPay != null && <span className="ml-1.5 text-accent-600 font-medium">custom</span>}
+                      {s.totalPay != null && <span className="ms-1.5 text-accent-600">custom</span>}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <p className="font-bold text-status-success-text">{money(s.net)}</p>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <p className="text-body-sm-strong tabular-nums text-status-success-text">{money(s.net)}</p>
                     <IconButton
                       icon={RiDownloadLine}
                       onPress={() => exportPDF(payslipHTML(emp, s, settings.company), 'Payslip')}
                       variant='ghost'
                       size='sm'
-                      aria-label='Download' />
+                      aria-label={`Download payslip for ${s.monthLabel}`} />
                   </div>
                 </div>
               ))}
@@ -740,8 +700,7 @@ export default function EmployeeProfile() {
         <Button
           leadingIcon={RiDeleteBinLine}
           onPress={remove}
-          variant='tertiary'
-          className='text-fg-danger hover:bg-surface-hover'>Delete Employee</Button>
+          variant='danger'>Delete Employee</Button>
       </div>
 
       <EditEmployeeModal emp={emp} open={(modal || '').startsWith('edit')} section={(modal || '').split(':')[1] || 'all'} onClose={() => setModal(null)} />

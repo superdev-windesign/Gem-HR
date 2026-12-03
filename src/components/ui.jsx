@@ -357,8 +357,9 @@ const FIELD_TYPES = new Set([Input, Textarea, Select])
 /** Section tabs with the design system's sliding underline. Panels stay with the caller. */
 export function Tabs({ tabs, active, onChange, 'aria-label': ariaLabel = 'Sections' }) {
   return (
-    <DsTabs selectedKey={active} onSelectionChange={(k) => onChange(k)}>
-      <TabList aria-label={ariaLabel}>
+    // Scrolls sideways on narrow screens instead of pushing the page wider.
+    <DsTabs selectedKey={active} onSelectionChange={(k) => onChange(k)} className="-mx-4 overflow-x-auto px-4 pb-px [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <TabList aria-label={ariaLabel} className="w-max min-w-full">
         {tabs.map((t) => (
           <Tab key={t.value} id={t.value}>
             {t.label}

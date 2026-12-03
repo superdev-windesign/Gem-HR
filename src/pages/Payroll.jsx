@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { RiBillLine, RiDownloadLine, RiLineChartLine, RiPlayLine, RiWallet3Line } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
-import { PageHeader, Card, StatCard, StatGroup, Modal, Field, Input, Avatar, Badge, EmptyState, Tabs } from '../components/ui'
+import { PageHeader, Card, StatCard, StatGroup, Modal, Field, Input, Avatar, EmptyState, Tabs } from '../components/ui'
 import { BarTrend } from '../components/Charts'
-import { money, compactMoney, fmtDate, monthLabel } from '../lib/format'
+import { money, compactMoney, monthLabel } from '../lib/format'
 import { exportPDF } from '../lib/export'
 import { payslipHTML } from '../lib/documents'
 

@@ -119,7 +119,7 @@ export default function Documents() {
           <Button onPress={() => exportDOC(preview.html, fileBase(preview.name) + '.doc')} variant='secondary'>Save DOCX</Button>
           <Button leadingIcon={RiDownloadLine} onPress={() => exportPDF(preview.html, preview.name)}>Download PDF</Button>
         </>}>
-        {preview && <div className="overflow-x-auto rounded-control-md border border-line bg-white p-4 text-black" dangerouslySetInnerHTML={{ __html: preview.html }} />}
+        {preview && <div data-theme="light" className="overflow-x-auto rounded-control-md border border-line bg-surface p-4 text-fg" dangerouslySetInnerHTML={{ __html: preview.html }} />}
       </Modal>
     </div>
   );

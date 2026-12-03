@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { RiArrowLeftLine, RiBillLine, RiBuilding2Line, RiDeleteBinLine, RiEditLine, RiFileTextLine, RiGlobalLine, RiMailLine, RiMapPinLine, RiPhoneLine } from '@remixicon/react'
 import { useStore, toINR } from '../store/StoreContext'
-import { PageHeader, Card, Avatar, Badge, StatCard, StatGroup, EmptyState, useConfirm, Modal, Field, Input, Select, Textarea } from '../components/ui'
+import { Card, Avatar, Badge, StatCard, StatGroup, EmptyState, useConfirm } from '../components/ui'
 import { money, compactMoney, fmtDate } from '../lib/format'
-import { CURRENCIES } from '../lib/format'
+
 
 import { Button } from '@windesign-ds/react'
 

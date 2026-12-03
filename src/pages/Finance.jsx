@@ -1,9 +1,11 @@
-import { TrendingUp, TrendingDown, Wallet, Receipt, CircleDollarSign, Banknote, Download } from 'lucide-react'
+import { RiArrowRightDownLine, RiBillLine, RiCashLine, RiDownloadLine, RiLineChartLine, RiMoneyDollarCircleLine, RiWallet3Line } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, Card, StatCard } from '../components/ui'
 import { AreaTrend, BarTrend, Donut } from '../components/Charts'
 import { money, compactMoney, monthLabel } from '../lib/format'
 import { exportCSV } from '../lib/export'
+
+import { Button } from '@windesign-ds/react';
 
 function Row({ label, value, tone }) {
   const tones = { green: 'text-emerald-600', red: 'text-rose-600', brand: 'text-brand-600' }
@@ -25,20 +27,23 @@ export default function Finance() {
 
   return (
     <div>
-      <PageHeader title="Finance Dashboard" subtitle="Unified view of revenue, expenses & payroll" icon={TrendingUp}
-        actions={<button className="btn-outline" onClick={() => exportCSV(cashflow, [{ key: 'label', label: 'Month' }, { key: 'revenue', label: 'Revenue' }, { key: 'expense', label: 'Expense' }, { key: 'payroll', label: 'Payroll' }, { key: 'profit', label: 'Profit' }], 'cashflow.csv')}><Download size={16} /> Cash Flow CSV</button>} />
+      <PageHeader title="Finance Dashboard" subtitle="Unified view of revenue, expenses & payroll" icon={RiLineChartLine}
+        actions={<Button
+          leadingIcon={RiDownloadLine}
+          onPress={() => exportCSV(cashflow, [{ key: 'label', label: 'Month' }, { key: 'revenue', label: 'Revenue' }, { key: 'expense', label: 'Expense' }, { key: 'payroll', label: 'Payroll' }, { key: 'profit', label: 'Profit' }], 'cashflow.csv')}
+          variant='secondary'>Cash Flow CSV</Button>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        <StatCard label="Total Revenue (Booked)" value={compactMoney(f.revenueBooked)} icon={CircleDollarSign} tone="brand" />
-        <StatCard label="Total Expenses" value={compactMoney(f.expenseTotal)} icon={TrendingDown} tone="red" />
-        <StatCard label="Payroll (Annual)" value={compactMoney(annualPayroll)} sub={compactMoney(f.monthlyPayroll) + '/mo'} icon={Wallet} tone="violet" />
-        <StatCard label="Net Profit" value={compactMoney(f.netProfit)} sub="Revenue − Expenses" icon={f.netProfit >= 0 ? TrendingUp : TrendingDown} tone={f.netProfit >= 0 ? 'green' : 'red'} />
+        <StatCard label="Total Revenue (Booked)" value={compactMoney(f.revenueBooked)} icon={RiMoneyDollarCircleLine} tone="brand" />
+        <StatCard label="Total Expenses" value={compactMoney(f.expenseTotal)} icon={RiArrowRightDownLine} tone="red" />
+        <StatCard label="Payroll (Annual)" value={compactMoney(annualPayroll)} sub={compactMoney(f.monthlyPayroll) + '/mo'} icon={RiWallet3Line} tone="violet" />
+        <StatCard label="Net Profit" value={compactMoney(f.netProfit)} sub="Revenue − Expenses" icon={f.netProfit >= 0 ? RiLineChartLine : RiArrowRightDownLine} tone={f.netProfit >= 0 ? 'green' : 'red'} />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Collected Revenue" value={compactMoney(f.collected)} sub="Cash in bank" icon={Banknote} tone="green" />
-        <StatCard label="Outstanding Invoices" value={compactMoney(f.outstanding)} sub={`${f.pendingCount} pending`} icon={Receipt} tone="amber" />
-        <StatCard label="Pending Payments" value={f.pendingCount} icon={Receipt} tone="amber" />
-        <StatCard label="Profit Margin" value={f.revenueBooked ? Math.round((f.netProfit / f.revenueBooked) * 100) + '%' : '—'} icon={TrendingUp} tone="brand" />
+        <StatCard label="Collected Revenue" value={compactMoney(f.collected)} sub="Cash in bank" icon={RiCashLine} tone="green" />
+        <StatCard label="Outstanding Invoices" value={compactMoney(f.outstanding)} sub={`${f.pendingCount} pending`} icon={RiBillLine} tone="amber" />
+        <StatCard label="Pending Payments" value={f.pendingCount} icon={RiBillLine} tone="amber" />
+        <StatCard label="Profit Margin" value={f.revenueBooked ? Math.round((f.netProfit / f.revenueBooked) * 100) + '%' : '—'} icon={RiLineChartLine} tone="brand" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 mb-4">
@@ -92,5 +97,5 @@ export default function Finance() {
         </div>
       </Card>
     </div>
-  )
+  );
 }

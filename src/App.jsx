@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useHref, useNavigate } from 'react-router-dom'
+import { RouterProvider } from 'react-aria-components'
 import AppLayout from './components/AppLayout'
 import Dashboard from './pages/Dashboard'
 import Employees from './pages/Employees'
@@ -15,7 +16,10 @@ import Reports from './pages/Reports'
 import SettingsPage from './pages/Settings'
 
 export default function App() {
+  // Design-system links (href) navigate inside the app instead of reloading.
+  const navigate = useNavigate()
   return (
+    <RouterProvider navigate={navigate} useHref={useHref}>
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Dashboard />} />
@@ -33,5 +37,6 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Routes>
+    </RouterProvider>
   )
 }

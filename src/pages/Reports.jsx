@@ -1,20 +1,22 @@
 import { useState } from 'react'
-import { BarChart3, Download, FileText, Users, Receipt, CreditCard, Building2, Award, TrendingUp, Activity } from 'lucide-react'
+import { RiAwardLine, RiBankCardLine, RiBarChartBoxLine, RiBillLine, RiBuilding2Line, RiDownloadLine, RiFileTextLine, RiGroupLine, RiLineChartLine, RiPulseLine } from '@remixicon/react'
 import { useStore, toINR } from '../store/StoreContext'
 import { PageHeader, Card, Tabs, Badge } from '../components/ui'
 import { exportCSV, exportExcel, exportJSON } from '../lib/export'
 import { money, compactMoney, fmtDate, fmtDateTime, relativeTime } from '../lib/format'
 
+import { Button } from '@windesign-ds/react';
+
 const REPORTS = [
-  { value: 'employees', label: 'Employees', icon: Users },
-  { value: 'payroll', label: 'Payroll', icon: CreditCard },
-  { value: 'promotions', label: 'Promotions', icon: Award },
-  { value: 'invoices', label: 'Invoices', icon: Receipt },
-  { value: 'revenue', label: 'Revenue', icon: TrendingUp },
-  { value: 'expenses', label: 'Expenses', icon: CreditCard },
-  { value: 'clients', label: 'Clients', icon: Building2 },
-  { value: 'cashflow', label: 'Cash Flow', icon: TrendingUp },
-  { value: 'activity', label: 'Activity Log', icon: Activity },
+  { value: 'employees', label: 'Employees', icon: RiGroupLine },
+  { value: 'payroll', label: 'Payroll', icon: RiBankCardLine },
+  { value: 'promotions', label: 'Promotions', icon: RiAwardLine },
+  { value: 'invoices', label: 'Invoices', icon: RiBillLine },
+  { value: 'revenue', label: 'Revenue', icon: RiLineChartLine },
+  { value: 'expenses', label: 'Expenses', icon: RiBankCardLine },
+  { value: 'clients', label: 'Clients', icon: RiBuilding2Line },
+  { value: 'cashflow', label: 'Cash Flow', icon: RiLineChartLine },
+  { value: 'activity', label: 'Activity Log', icon: RiPulseLine },
 ]
 
 export default function Reports() {
@@ -42,12 +44,21 @@ export default function Reports() {
 
   return (
     <div>
-      <PageHeader title="Reports & Analytics" subtitle="Generate and export reports across every module" icon={BarChart3}
+      <PageHeader title="Reports & Analytics" subtitle="Generate and export reports across every module" icon={RiBarChartBoxLine}
         actions={<>
-          <button className="btn-outline" onClick={() => exportCSV(current.rows, current.cols, `${report}-report.csv`)}><Download size={16} /> CSV</button>
-          <button className="btn-outline" onClick={() => exportExcel(current.rows, current.cols, `${report}-report.xls`, meta.label + ' Report')}><Download size={16} /> Excel</button>
-          <button className="btn-outline" onClick={() => exportJSON(current.rows, `${report}-report.json`)}><Download size={16} /> JSON</button>
-          <button className="btn-primary" onClick={() => window.print()}><FileText size={16} /> Print / PDF</button>
+          <Button
+            leadingIcon={RiDownloadLine}
+            onPress={() => exportCSV(current.rows, current.cols, `${report}-report.csv`)}
+            variant='secondary'>CSV</Button>
+          <Button
+            leadingIcon={RiDownloadLine}
+            onPress={() => exportExcel(current.rows, current.cols, `${report}-report.xls`, meta.label + ' Report')}
+            variant='secondary'>Excel</Button>
+          <Button
+            leadingIcon={RiDownloadLine}
+            onPress={() => exportJSON(current.rows, `${report}-report.json`)}
+            variant='secondary'>JSON</Button>
+          <Button leadingIcon={RiFileTextLine} onPress={() => window.print()}>Print / PDF</Button>
         </>} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
@@ -86,5 +97,5 @@ export default function Reports() {
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react'
 import {
-  Settings as SettingsIcon, Building2, Download, Upload, RotateCcw, Save, Database,
-  ShieldCheck, Palette, Trash2, FileJson,
-} from 'lucide-react'
+  RiArrowGoBackLine, RiBuilding2Line, RiDatabase2Line, RiDeleteBinLine, RiDownloadLine, RiFileCodeLine, RiPaletteLine,
+  RiSave3Line, RiSettings3Line, RiShieldCheckLine, RiUploadLine,
+} from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, Card, Field, Input, Select, Textarea, Tabs, Badge, useConfirm } from '../components/ui'
 import { useTheme } from '../store/ThemeContext'
 import { exportJSON } from '../lib/export'
 import { CURRENCIES } from '../lib/format'
+
+import { Button, IconButton } from '@windesign-ds/react';
 
 const ROLES = [
   { role: 'Admin', perms: 'Full access to all modules, settings, backups & user management.' },
@@ -72,8 +74,8 @@ export default function SettingsPage() {
   return (
     <div>
       {node}
-      <PageHeader title="Settings" subtitle="Configure your workspace" icon={SettingsIcon}
-        actions={<button className="btn-primary" onClick={save}><Save size={16} /> {saved ? 'Saved!' : 'Save Changes'}</button>} />
+      <PageHeader title="Settings" subtitle="Configure your workspace" icon={RiSettings3Line}
+        actions={<Button leadingIcon={RiSave3Line} onPress={save}>{saved ? 'Saved!' : 'Save Changes'}</Button>} />
 
       <div className="mb-4"><Tabs active={tab} onChange={setTab} tabs={[
         { value: 'company', label: 'Company' }, { value: 'defaults', label: 'Defaults & Tax' },
@@ -82,13 +84,19 @@ export default function SettingsPage() {
 
       {tab === 'company' && (
         <Card>
-          <h3 className="font-bold mb-4 flex items-center gap-2"><Building2 size={18} className="text-brand-600" /> Company Information</h3>
+          <h3 className="font-bold mb-4 flex items-center gap-2"><RiBuilding2Line size={18} className="text-brand-600" /> Company Information</h3>
           <div className="flex items-center gap-4 mb-4">
             <div className="h-20 w-20 rounded-xl border border-slate-200 dark:border-slate-700 grid place-items-center overflow-hidden bg-slate-50 dark:bg-slate-800">
               {company.logo ? <img src={company.logo} alt="logo" className="h-full w-full object-contain" /> : <span className="text-2xl font-extrabold text-brand-600">{(company.name || 'W')[0]}</span>}
             </div>
-            <label className="btn-outline cursor-pointer"><Upload size={16} /> Upload Logo<input type="file" accept="image/*" className="hidden" onChange={onLogo} /></label>
-            {company.logo && <button className="btn-ghost text-rose-500" onClick={() => setC('logo', '')}><Trash2 size={15} /></button>}
+            <label className="btn-outline cursor-pointer"><RiUploadLine size={16} /> Upload Logo<input type="file" accept="image/*" className="hidden" onChange={onLogo} /></label>
+            {company.logo && <IconButton
+              icon={RiDeleteBinLine}
+              onPress={() => setC('logo', '')}
+              variant='ghost'
+              size='sm'
+              aria-label='Delete'
+              className='text-rose-500' />}
           </div>
 
           <div className="flex items-center gap-4 mb-4 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
@@ -99,8 +107,12 @@ export default function SettingsPage() {
               <p className="font-semibold text-sm">Authorised Signature</p>
               <p className="text-xs text-slate-400 mb-2">Appears on offer, appointment, promotion letters, payslips & invoices.</p>
               <div className="flex gap-2">
-                <label className="btn-outline cursor-pointer"><Upload size={16} /> Upload Signature<input type="file" accept="image/*" className="hidden" onChange={onSignature} /></label>
-                {company.signature && <button className="btn-ghost text-rose-500" onClick={() => setC('signature', '')}><Trash2 size={15} /> Remove</button>}
+                <label className="btn-outline cursor-pointer"><RiUploadLine size={16} /> Upload Signature<input type="file" accept="image/*" className="hidden" onChange={onSignature} /></label>
+                {company.signature && <Button
+                  leadingIcon={RiDeleteBinLine}
+                  onPress={() => setC('signature', '')}
+                  variant='tertiary'
+                  className='text-rose-500'>Remove</Button>}
               </div>
             </div>
           </div>
@@ -152,30 +164,34 @@ export default function SettingsPage() {
       {tab === 'data' && (
         <div className="grid sm:grid-cols-2 gap-4">
           <Card>
-            <div className="grid place-items-center h-12 w-12 rounded-xl bg-emerald-500/10 text-emerald-600 mb-3"><Download size={22} /></div>
+            <div className="grid place-items-center h-12 w-12 rounded-xl bg-emerald-500/10 text-emerald-600 mb-3"><RiDownloadLine size={22} /></div>
             <h3 className="font-bold">Full System Backup</h3>
             <p className="text-sm text-slate-500 mt-1 mb-4">Download a complete JSON snapshot of all employees, invoices, expenses, payroll and settings.</p>
-            <button className="btn-primary w-full" onClick={backup}><FileJson size={16} /> Download Backup (JSON)</button>
+            <Button leadingIcon={RiFileCodeLine} onPress={backup} className='w-full'>Download Backup (JSON)</Button>
           </Card>
           <Card>
-            <div className="grid place-items-center h-12 w-12 rounded-xl bg-brand-600/10 text-brand-600 mb-3"><Upload size={22} /></div>
+            <div className="grid place-items-center h-12 w-12 rounded-xl bg-brand-600/10 text-brand-600 mb-3"><RiUploadLine size={22} /></div>
             <h3 className="font-bold">Restore From Backup</h3>
             <p className="text-sm text-slate-500 mt-1 mb-4">Upload a previously exported JSON backup. This replaces all current data.</p>
-            <button className="btn-outline w-full" onClick={() => fileRef.current?.click()}><Upload size={16} /> Choose Backup File</button>
+            <Button
+              leadingIcon={RiUploadLine}
+              onPress={() => fileRef.current?.click()}
+              variant='secondary'
+              className='w-full'>Choose Backup File</Button>
             <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={onRestore} />
           </Card>
           <Card className="sm:col-span-2 border-rose-200 dark:border-rose-900/50">
             <div className="flex items-center justify-between flex-wrap gap-3">
-              <div><h3 className="font-bold flex items-center gap-2"><Trash2 size={18} className="text-rose-500" /> Clear Workspace</h3><p className="text-sm text-slate-500 mt-1">Remove all employees, clients, invoices & expenses. Keeps company settings — start fresh.</p></div>
-              <button className="btn-danger" onClick={clear}><Trash2 size={16} /> Clear All Records</button>
+              <div><h3 className="font-bold flex items-center gap-2"><RiDeleteBinLine size={18} className="text-rose-500" /> Clear Workspace</h3><p className="text-sm text-slate-500 mt-1">Remove all employees, clients, invoices & expenses. Keeps company settings — start fresh.</p></div>
+              <Button leadingIcon={RiDeleteBinLine} onPress={clear} variant='danger'>Clear All Records</Button>
             </div>
             <div className="flex items-center justify-between flex-wrap gap-3 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <div><h3 className="font-bold flex items-center gap-2"><RotateCcw size={18} className="text-slate-500" /> Load Demo Data</h3><p className="text-sm text-slate-500 mt-1">Replace everything with the sample dataset (for testing).</p></div>
-              <button className="btn-outline" onClick={reset}><RotateCcw size={16} /> Load Demo Data</button>
+              <div><h3 className="font-bold flex items-center gap-2"><RiArrowGoBackLine size={18} className="text-slate-500" /> Load Demo Data</h3><p className="text-sm text-slate-500 mt-1">Replace everything with the sample dataset (for testing).</p></div>
+              <Button leadingIcon={RiArrowGoBackLine} onPress={reset} variant='secondary'>Load Demo Data</Button>
             </div>
           </Card>
           <Card className="sm:col-span-2">
-            <h3 className="font-bold flex items-center gap-2 mb-2"><Database size={18} className="text-brand-600" /> Data Summary</h3>
+            <h3 className="font-bold flex items-center gap-2 mb-2"><RiDatabase2Line size={18} className="text-brand-600" /> Data Summary</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               {[['Employees', db.employees.length], ['Invoices', db.invoices.length], ['Expenses', db.expenses.length], ['Payslips', db.payslips.length], ['Clients', db.clients.length], ['Documents', db.documents.length], ['Promotions', db.promotions.length], ['Activity', db.activity.length]].map(([l, n]) => (
                 <div key={l} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3"><p className="text-xl font-bold">{n}</p><p className="text-xs text-slate-400">{l}</p></div>
@@ -187,7 +203,7 @@ export default function SettingsPage() {
 
       {tab === 'roles' && (
         <Card className="!p-0 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 font-bold flex items-center gap-2"><ShieldCheck size={18} className="text-brand-600" /> Role Based Access Control</div>
+          <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 font-bold flex items-center gap-2"><RiShieldCheckLine size={18} className="text-brand-600" /> Role Based Access Control</div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {ROLES.map((r) => (
               <div key={r.role} className="flex items-start gap-4 px-5 py-4">
@@ -202,13 +218,13 @@ export default function SettingsPage() {
 
       {tab === 'appearance' && (
         <Card>
-          <h3 className="font-bold mb-4 flex items-center gap-2"><Palette size={18} className="text-brand-600" /> Appearance</h3>
+          <h3 className="font-bold mb-4 flex items-center gap-2"><RiPaletteLine size={18} className="text-brand-600" /> Appearance</h3>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 p-4">
             <div><p className="font-semibold">Theme</p><p className="text-sm text-slate-500">Currently using {theme} mode</p></div>
-            <button className="btn-outline" onClick={toggle}>Switch to {theme === 'dark' ? 'Light' : 'Dark'}</button>
+            <Button onPress={toggle} variant='secondary'>Switch to{theme === 'dark' ? 'Light' : 'Dark'}</Button>
           </div>
         </Card>
       )}
     </div>
-  )
+  );
 }

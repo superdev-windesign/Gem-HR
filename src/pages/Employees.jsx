@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Users, Plus, Download, Filter, Upload, Briefcase, GraduationCap } from 'lucide-react'
+import { RiAddLine, RiBriefcaseLine, RiDownloadLine, RiFilter3Line, RiGraduationCapLine, RiGroupLine, RiUploadLine } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, SearchInput, Select, Modal, Field, Input, Avatar, Badge, EmptyState, Card } from '../components/ui'
 import { exportCSV, exportExcel } from '../lib/export'
 import { money, compactMoney } from '../lib/format'
+
+import { Button } from '@windesign-ds/react';
 
 const TYPES = ['Full Time', 'Intern', 'Freelancer', 'Contractor']
 const DEPTS = ['Leadership', 'Design', 'Engineering', 'Marketing', 'People', 'Finance', 'Operations']
@@ -62,12 +64,12 @@ function CreateEmployeeModal({ open, onClose }) {
 
   return (
     <Modal open={open} onClose={onClose} title={isIntern ? 'Create Intern' : 'Create Employee'} size="lg"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>{isIntern ? 'Create Intern' : 'Create Employee'}</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>{isIntern ? 'Create Intern' : 'Create Employee'}</Button></>}>
       {/* Kind selector — drives the ID series and the pay fields */}
       <div className="grid sm:grid-cols-2 gap-3 mb-5">
         {[
-          { v: 'Full Time', icon: Briefcase, t: 'Permanent Employee', d: 'Employee code · full salary structure' },
-          { v: 'Intern', icon: GraduationCap, t: 'Intern', d: 'Internship code · monthly stipend' },
+          { v: 'Full Time', icon: RiBriefcaseLine, t: 'Permanent Employee', d: 'Employee code · full salary structure' },
+          { v: 'Intern', icon: RiGraduationCapLine, t: 'Intern', d: 'Internship code · monthly stipend' },
         ].map((o) => (
           <button key={o.v} onClick={() => setKind(o.v)}
             className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${form.type === o.v ? 'border-brand-500 ring-2 ring-brand-500/30 bg-brand-600/5' : 'border-slate-200 dark:border-slate-700 hover:border-brand-400'}`}>
@@ -104,7 +106,7 @@ function CreateEmployeeModal({ open, onClose }) {
           : 'Salary components (Basic/HRA/allowances/PF/Tax) are auto-calculated from CTC and editable later in the profile.'}
       </p>
     </Modal>
-  )
+  );
 }
 
 export default function Employees() {
@@ -135,12 +137,18 @@ export default function Employees() {
 
   return (
     <div>
-      <PageHeader title="Employee Management" subtitle={`${employees.length} people in your organization`} icon={Users}
+      <PageHeader title="Employee Management" subtitle={`${employees.length} people in your organization`} icon={RiGroupLine}
         actions={
           <>
-            <button className="btn-outline" onClick={() => exportCSV(filtered, columns, 'employees.csv')}><Download size={16} /> CSV</button>
-            <button className="btn-outline" onClick={() => exportExcel(filtered, columns, 'employees.xls', 'Employees')}><Download size={16} /> Excel</button>
-            <button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus size={16} /> Create Employee</button>
+            <Button
+              leadingIcon={RiDownloadLine}
+              onPress={() => exportCSV(filtered, columns, 'employees.csv')}
+              variant='secondary'>CSV</Button>
+            <Button
+              leadingIcon={RiDownloadLine}
+              onPress={() => exportExcel(filtered, columns, 'employees.xls', 'Employees')}
+              variant='secondary'>Excel</Button>
+            <Button leadingIcon={RiAddLine} onPress={() => setCreateOpen(true)}>Create Employee</Button>
           </>
         }
       />
@@ -155,7 +163,7 @@ export default function Employees() {
       </Card>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={Users} title="No employees found" hint="Try adjusting filters, or create your first employee." action={<button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus size={16} /> Create Employee</button>} /></Card>
+        <Card><EmptyState icon={RiGroupLine} title="No employees found" hint="Try adjusting filters, or create your first employee." action={<Button leadingIcon={RiAddLine} onPress={() => setCreateOpen(true)}>Create Employee</Button>} /></Card>
       ) : (
         <div className="card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
@@ -191,5 +199,5 @@ export default function Employees() {
 
       <CreateEmployeeModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
-  )
+  );
 }

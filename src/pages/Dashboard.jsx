@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import {
-  TrendingUp, TrendingDown, Wallet, Receipt, Users, UserCheck, GraduationCap,
-  ArrowUpRight, IndianRupee, CircleDollarSign, Clock, FileText, Award, Plus,
-} from 'lucide-react'
+  RiAddLine, RiArrowRightDownLine, RiArrowRightUpLine, RiAwardLine, RiBillLine, RiFileTextLine, RiGraduationCapLine,
+  RiGroupLine, RiLineChartLine, RiMoneyDollarCircleLine, RiMoneyRupeeCircleLine, RiTimeLine, RiUserFollowLine, RiWallet3Line,
+} from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { StatCard, Card, PageHeader, Avatar, Badge } from '../components/ui'
 import { AreaTrend, BarTrend, LineTrend } from '../components/Charts'
@@ -13,11 +13,11 @@ function Section({ title, to, children }) {
     <Card className="!p-0 overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
         <h3 className="font-bold text-slate-900 dark:text-white">{title}</h3>
-        {to && <Link to={to} className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-0.5">View all <ArrowUpRight size={13} /></Link>}
+        {to && <Link to={to} className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-0.5">View all <RiArrowRightUpLine size={13} /></Link>}
       </div>
       <div>{children}</div>
     </Card>
-  )
+  );
 }
 
 function ChartCard({ title, children, badge }) {
@@ -48,27 +48,27 @@ export default function Dashboard() {
       <PageHeader
         title="Dashboard"
         subtitle="Your complete business at a glance"
-        icon={TrendingUp}
+        icon={RiLineChartLine}
         actions={
           <>
-            <Link to="/invoices" className="btn-outline"><Plus size={16} /> Invoice</Link>
-            <Link to="/employees" className="btn-primary"><Plus size={16} /> Employee</Link>
+            <Link to="/invoices" className="btn-outline"><RiAddLine size={16} /> Invoice</Link>
+            <Link to="/employees" className="btn-primary"><RiAddLine size={16} /> Employee</Link>
           </>
         }
       />
 
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        <StatCard label="Revenue (This Month)" value={compactMoney(f.thisMonthRevenue)} sub="Booked invoices" icon={IndianRupee} tone="brand" />
+        <StatCard label="Revenue (This Month)" value={compactMoney(f.thisMonthRevenue)} sub="Booked invoices" icon={RiMoneyRupeeCircleLine} tone="brand" />
         <StatCard label="Expenses (This Month)" value={compactMoney(f.thisMonthExpense)} sub="Operating spend" icon={CreditDown} tone="red" />
-        <StatCard label="Net Profit (Month)" value={compactMoney(f.monthProfit)} sub="Revenue − Exp − Payroll" icon={f.monthProfit >= 0 ? TrendingUp : TrendingDown} tone={f.monthProfit >= 0 ? 'green' : 'red'} />
-        <StatCard label="Collected (All-time)" value={compactMoney(f.collected)} sub="Cash received" icon={CircleDollarSign} tone="violet" />
+        <StatCard label="Net Profit (Month)" value={compactMoney(f.monthProfit)} sub="Revenue − Exp − Payroll" icon={f.monthProfit >= 0 ? RiLineChartLine : RiArrowRightDownLine} tone={f.monthProfit >= 0 ? 'green' : 'red'} />
+        <StatCard label="Collected (All-time)" value={compactMoney(f.collected)} sub="Cash received" icon={RiMoneyDollarCircleLine} tone="violet" />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Pending Invoices" value={f.pendingCount} sub={compactMoney(f.outstanding) + ' outstanding'} icon={Clock} tone="amber" />
-        <StatCard label="Paid Invoices" value={f.paidCount} sub="Settled in full" icon={Receipt} tone="green" />
-        <StatCard label="Total Employees" value={e.total} sub={`${e.active} active`} icon={Users} tone="brand" />
-        <StatCard label="Interns" value={e.interns} sub={`${e.freelancers} freelancers · ${e.contractors} contractors`} icon={GraduationCap} tone="violet" />
+        <StatCard label="Pending Invoices" value={f.pendingCount} sub={compactMoney(f.outstanding) + ' outstanding'} icon={RiTimeLine} tone="amber" />
+        <StatCard label="Paid Invoices" value={f.paidCount} sub="Settled in full" icon={RiBillLine} tone="green" />
+        <StatCard label="Total Employees" value={e.total} sub={`${e.active} active`} icon={RiGroupLine} tone="brand" />
+        <StatCard label="Interns" value={e.interns} sub={`${e.freelancers} freelancers · ${e.contractors} contractors`} icon={RiGraduationCapLine} tone="violet" />
       </div>
 
       {/* Charts */}
@@ -151,13 +151,13 @@ export default function Dashboard() {
                 const emp = employees.find((x) => x.id === p.empId)
                 return (
                   <div key={p.id} className="flex items-center gap-3 px-5 py-3">
-                    <div className="grid place-items-center h-9 w-9 rounded-lg bg-amber-500/15 text-amber-600"><Award size={16} /></div>
+                    <div className="grid place-items-center h-9 w-9 rounded-lg bg-amber-500/15 text-amber-600"><RiAwardLine size={16} /></div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">{emp?.name}</p>
                       <p className="text-xs text-slate-500 truncate">→ {p.toDesignation} · {fmtDate(p.effectiveDate)}</p>
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           )}
@@ -175,10 +175,10 @@ export default function Dashboard() {
         </Section>
       </div>
     </div>
-  )
+  );
 }
 
 // small inline icon alias
 function CreditDown(props) {
-  return <TrendingDown {...props} />
+  return <RiArrowRightDownLine {...props} />;
 }

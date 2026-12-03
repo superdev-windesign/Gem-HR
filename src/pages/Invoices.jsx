@@ -4,14 +4,16 @@ import { duplicateInvoice, clientForInvoice, fiscalYear, fyLabel, addDays, valid
 import { useMemo, useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Receipt, Plus, Download, Trash2, Eye, Send, CheckCircle2, CreditCard, X, FileText, Copy, Users, Upload, Edit3,
-} from 'lucide-react'
+  RiAddLine, RiBankCardLine, RiBillLine, RiCheckboxCircleLine, RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiEditLine, RiEyeLine, RiFileCopyLine, RiFileTextLine, RiGroupLine, RiSendPlaneLine, RiUploadLine,
+} from '@remixicon/react'
 import { useStore, toINR } from '../store/StoreContext'
 import { PageHeader, Card, StatCard, SearchInput, Select, Badge, Modal, Field, Input, Textarea, EmptyState, Tabs, useConfirm } from '../components/ui'
 import { money, compactMoney, fmtDate, fmtDateTime, todayISO, uid } from '../lib/format'
 import { CURRENCIES } from '../lib/format'
 import { invoiceHTML, computeInvoiceTax } from '../lib/documents'
 import { exportPDF, exportDOC, exportCSV } from '../lib/export'
+
+import { Button, IconButton } from '@windesign-ds/react';
 
 const STATUSES = ['Draft', 'Sent', 'Viewed', 'Paid', 'Partially Paid', 'Overdue', 'Cancelled']
 const ADD_CLIENT_OPTION = '__add_client__'
@@ -89,79 +91,96 @@ function InvoiceEditor({ open, onClose, invoice, draft, initialClientId }) {
 
   return (
     <><Modal open={open} onClose={onClose} title={invoice ? `Edit ${invoice.number}` : draft ? `Duplicate ${draft.duplicateOf}` : 'Create Invoice'} size="xl"
-      footer={<>
-        <button className="btn-outline" onClick={onClose}>Cancel</button>
-        <button className="btn-outline" onClick={() => save('Draft')}>Save Draft</button>
-        <button className="btn-primary" onClick={() => save(!invoice && form.status === 'Draft' ? 'Sent' : form.status)}><Send size={15} /> {invoice ? 'Save Changes' : form.status === 'Draft' ? 'Save & Mark Sent' : 'Save Invoice'}</button>
-      </>}>
-      {error&&<p role="alert" className="rounded-lg bg-rose-50 text-rose-700 p-3 mb-4">{error}</p>}
-      {draft&&<p className="text-sm text-slate-500 mb-4">New number and dates; payments and status reset. Select any client to fill their current billing details.</p>}
-      {/* Type toggle */}
-      <div className="flex items-center gap-2 mb-4">
-        <span className="label !mb-0">Invoice Type</span>
-        <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-          {[{ v: 'gst', l: '🇮🇳 Indian (GST)' }, { v: 'export', l: '🌍 Export (International)' }].map((o) => (
-            <button key={o.v} onClick={() => onTypeChange(o.v)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${form.type === o.v ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm' : 'text-slate-500'}`}>{o.l}</button>
+        footer={<>
+          <Button onPress={onClose} variant='secondary'>Cancel</Button>
+          <Button onPress={() => save('Draft')} variant='secondary'>Save Draft</Button>
+          <Button leadingIcon={RiSendPlaneLine} onPress={() => save(!invoice && form.status === 'Draft' ? 'Sent' : form.status)}>{invoice ? 'Save Changes' : form.status === 'Draft' ? 'Save & Mark Sent' : 'Save Invoice'}</Button>
+        </>}>
+        {error&&<p role="alert" className="rounded-lg bg-rose-50 text-rose-700 p-3 mb-4">{error}</p>}
+        {draft&&<p className="text-sm text-slate-500 mb-4">New number and dates; payments and status reset. Select any client to fill their current billing details.</p>}
+        {/* Type toggle */}
+        <div className="flex items-center gap-2 mb-4">
+          <span className="label !mb-0">Invoice Type</span>
+          <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+            {[{ v: 'gst', l: '🇮🇳 Indian (GST)' }, { v: 'export', l: '🌍 Export (International)' }].map((o) => (
+              <button key={o.v} onClick={() => onTypeChange(o.v)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${form.type === o.v ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm' : 'text-slate-500'}`}>{o.l}</button>
+            ))}
+          </div>
+          {client && <span className="text-xs text-slate-400">Auto-set from {client.company || client.name} · {client.country}</span>}
+        </div>
+
+        <div className="grid sm:grid-cols-3 gap-4">
+          <Field label="Invoice Number"><Input aria-label="Invoice Number" value={form.number} onChange={(e) => set('number', e.target.value)} /></Field>
+          <Field label="Client"><Select aria-label="Invoice Client" value={form.clientId} onChange={(e) => onClientChange(e.target.value)}><option value="">Select client</option><option value={ADD_CLIENT_OPTION}>+ Add Client</option>{form.clientId&&!clients.some(c=>c.id===form.clientId)&&<option value={form.clientId}>{client?.company} (saved customer)</option>}{clients.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}</option>)}</Select></Field>
+          <Field label="Currency"><Select value={form.currency} onChange={(e) => set('currency', e.target.value)} disabled={isGST}>{Object.keys(CURRENCIES).map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label="Invoice Date"><Input type="date" value={form.date} onChange={(e) => {const date=e.target.value;setForm(f=>({...f,date,dueDate:date?addDays(date,15):'',number:invoice||!date?f.number:nextInvoiceNumber(f.type,date)}))}} /></Field>
+          <Field label="Due Date"><Input type="date" value={form.dueDate} onChange={(e) => set('dueDate', e.target.value)} /></Field>
+          <Field label="Status"><Select aria-label="Invoice Status" value={form.status} onChange={(e) => set('status', e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</Select>{form.status === 'Paid' && <p className="text-xs text-slate-500 mt-1">Saving as Paid records the full invoice amount as paid. Existing payment history is kept.</p>}</Field>
+          <Field label="Mode of Transport"><Input value={form.modeOfTransport} onChange={(e) => set('modeOfTransport', e.target.value)} /></Field>
+          {isGST && <Field label="Reverse Charge"><Select value={form.reverseCharge} onChange={(e) => set('reverseCharge', e.target.value)}><option>No</option><option>Yes</option></Select></Field>}
+          {isGST && <Field label="GST Rate (%)"><Input type="number" value={form.taxRate} onChange={(e) => set('taxRate', e.target.value)} /></Field>}
+        </div>
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">Customer details</p><div className="flex gap-2"><Button
+          leadingIcon={RiAddLine}
+          onPress={()=>setClientEditor({open:true,client:null})}
+          variant='tertiary'>Add Client</Button>{clients.some(c=>c.id===form.clientId)&&<Button
+          leadingIcon={RiEditLine}
+          onPress={()=>setClientEditor({open:true,client:clients.find(c=>c.id===form.clientId)})}
+          variant='tertiary'>Edit Client</Button>}</div></div>
+        {client?<div className="text-sm space-y-1"><p>{client.company||client.name}</p><p className="whitespace-pre-line">{client.address}</p><p>{client.country} · {client.gst||client.taxNumber||'No tax registration supplied'}</p><p>{client.email} {client.phone}</p><p className="text-xs text-slate-500">Saved on this invoice to preserve billing history.</p></div>:<p className="text-sm text-slate-500">Choose or add a client to fill their billing details.</p>}
+        </div>
+        <p className="label mt-5">Line Items / Services</p>
+        <div className="space-y-2">
+          <div className="hidden sm:grid grid-cols-12 gap-2 text-xs text-slate-400 px-1">
+            <span className="col-span-5">Service name / sub-note</span><span className="col-span-3">Duration / Qty</span><span className="col-span-2">Rate</span><span className="col-span-2">Total</span>
+          </div>
+          {form.items.map((it) => (
+            <div key={it.id} className="grid grid-cols-12 gap-2 items-start">
+              <div className="col-span-5 space-y-1">
+                <input className="input" placeholder="Service name" value={it.description} onChange={(e) => setItem(it.id, 'description', e.target.value)} />
+                <input className="input !py-1.5 text-xs" placeholder="Sub-note (e.g. advance / final payment)" value={it.note || ''} onChange={(e) => setItem(it.id, 'note', e.target.value)} />
+              </div>
+              <input className="input col-span-3" placeholder="1 or 'Multiple Commissions'" value={it.qty} onChange={(e) => setItem(it.id, 'qty', e.target.value)} />
+              <input className="input col-span-2" type="number" placeholder="Rate" value={it.rate} onChange={(e) => setItem(it.id, 'rate', e.target.value)} />
+              <div className="col-span-2 flex items-center gap-1">
+                <span className="text-sm font-semibold flex-1 truncate">{money(t.subtotal != null ? (Number(it.rate || 0) * (isNaN(Number(it.qty)) || it.qty === '' ? 1 : Number(it.qty))) : 0, cur, {decimals:2})}</span>
+                <IconButton
+                  icon={RiCloseLine}
+                  onPress={() => delItem(it.id)}
+                  isDisabled={form.items.length === 1}
+                  variant='ghost'
+                  size='sm'
+                  aria-label='Close'
+                  className='text-rose-500' />
+              </div>
+            </div>
           ))}
         </div>
-        {client && <span className="text-xs text-slate-400">Auto-set from {client.company || client.name} · {client.country}</span>}
-      </div>
+        <Button
+          leadingIcon={RiAddLine}
+          onPress={addItem}
+          variant='tertiary'
+          className='mt-2 text-brand-600'>Add line item</Button>
 
-      <div className="grid sm:grid-cols-3 gap-4">
-        <Field label="Invoice Number"><Input aria-label="Invoice Number" value={form.number} onChange={(e) => set('number', e.target.value)} /></Field>
-        <Field label="Client"><Select aria-label="Invoice Client" value={form.clientId} onChange={(e) => onClientChange(e.target.value)}><option value="">Select client</option><option value={ADD_CLIENT_OPTION}>+ Add Client</option>{form.clientId&&!clients.some(c=>c.id===form.clientId)&&<option value={form.clientId}>{client?.company} (saved customer)</option>}{clients.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}</option>)}</Select></Field>
-        <Field label="Currency"><Select value={form.currency} onChange={(e) => set('currency', e.target.value)} disabled={isGST}>{Object.keys(CURRENCIES).map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        <Field label="Invoice Date"><Input type="date" value={form.date} onChange={(e) => {const date=e.target.value;setForm(f=>({...f,date,dueDate:date?addDays(date,15):'',number:invoice||!date?f.number:nextInvoiceNumber(f.type,date)}))}} /></Field>
-        <Field label="Due Date"><Input type="date" value={form.dueDate} onChange={(e) => set('dueDate', e.target.value)} /></Field>
-        <Field label="Status"><Select aria-label="Invoice Status" value={form.status} onChange={(e) => set('status', e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</Select>{form.status === 'Paid' && <p className="text-xs text-slate-500 mt-1">Saving as Paid records the full invoice amount as paid. Existing payment history is kept.</p>}</Field>
-        <Field label="Mode of Transport"><Input value={form.modeOfTransport} onChange={(e) => set('modeOfTransport', e.target.value)} /></Field>
-        {isGST && <Field label="Reverse Charge"><Select value={form.reverseCharge} onChange={(e) => set('reverseCharge', e.target.value)}><option>No</option><option>Yes</option></Select></Field>}
-        {isGST && <Field label="GST Rate (%)"><Input type="number" value={form.taxRate} onChange={(e) => set('taxRate', e.target.value)} /></Field>}
-      </div>
-
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">Customer details</p><div className="flex gap-2"><button className="btn-ghost" onClick={()=>setClientEditor({open:true,client:null})}><Plus size={14}/> Add Client</button>{clients.some(c=>c.id===form.clientId)&&<button className="btn-ghost" onClick={()=>setClientEditor({open:true,client:clients.find(c=>c.id===form.clientId)})}><Edit3 size={14}/> Edit Client</button>}</div></div>
-      {client?<div className="text-sm space-y-1"><p>{client.company||client.name}</p><p className="whitespace-pre-line">{client.address}</p><p>{client.country} · {client.gst||client.taxNumber||'No tax registration supplied'}</p><p>{client.email} {client.phone}</p><p className="text-xs text-slate-500">Saved on this invoice to preserve billing history.</p></div>:<p className="text-sm text-slate-500">Choose or add a client to fill their billing details.</p>}
-      </div>
-      <p className="label mt-5">Line Items / Services</p>
-      <div className="space-y-2">
-        <div className="hidden sm:grid grid-cols-12 gap-2 text-xs text-slate-400 px-1">
-          <span className="col-span-5">Service name / sub-note</span><span className="col-span-3">Duration / Qty</span><span className="col-span-2">Rate</span><span className="col-span-2">Total</span>
-        </div>
-        {form.items.map((it) => (
-          <div key={it.id} className="grid grid-cols-12 gap-2 items-start">
-            <div className="col-span-5 space-y-1">
-              <input className="input" placeholder="Service name" value={it.description} onChange={(e) => setItem(it.id, 'description', e.target.value)} />
-              <input className="input !py-1.5 text-xs" placeholder="Sub-note (e.g. advance / final payment)" value={it.note || ''} onChange={(e) => setItem(it.id, 'note', e.target.value)} />
-            </div>
-            <input className="input col-span-3" placeholder="1 or 'Multiple Commissions'" value={it.qty} onChange={(e) => setItem(it.id, 'qty', e.target.value)} />
-            <input className="input col-span-2" type="number" placeholder="Rate" value={it.rate} onChange={(e) => setItem(it.id, 'rate', e.target.value)} />
-            <div className="col-span-2 flex items-center gap-1">
-              <span className="text-sm font-semibold flex-1 truncate">{money(t.subtotal != null ? (Number(it.rate || 0) * (isNaN(Number(it.qty)) || it.qty === '' ? 1 : Number(it.qty))) : 0, cur, {decimals:2})}</span>
-              <button className="btn-ghost !p-1.5 text-rose-500" onClick={() => delItem(it.id)} disabled={form.items.length === 1}><X size={15} /></button>
-            </div>
+        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+          <Field label="Notes"><Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Optional note shown on the invoice" /></Field>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 h-fit">
+            <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">{isGST ? 'Taxable Value' : 'Subtotal'}</span><span className="font-semibold">{money(t.taxable, cur, { decimals: 2 })}</span></div>
+            {Number(form.discount) > 0 && <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">Discount</span><span className="font-semibold">− {money(form.discount, cur)}</span></div>}
+            {isGST && !t.interState && <>
+              <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">CGST {t.rate / 2}%</span><span className="font-semibold">{money(t.cgst, cur, {decimals:2})}</span></div>
+              <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">SGST {t.rate / 2}%</span><span className="font-semibold">{money(t.sgst, cur, {decimals:2})}</span></div>
+            </>}
+            {isGST && t.interState && <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">IGST {t.rate}%</span><span className="font-semibold">{money(t.igst, cur, {decimals:2})}</span></div>}
+            <div className="flex justify-between py-2 mt-1 border-t border-slate-200 dark:border-slate-700 text-base"><span className="font-bold">Total</span><span className="font-bold text-brand-600">{money(t.total, cur, { decimals: 2 })}</span></div>
+            {isGST && <p className="text-xs text-slate-400 mt-2">{t.interState ? 'Inter-state → IGST applied.' : 'Intra-state → CGST + SGST applied.'} Set the client's GST state code in the client profile to control this.</p>}
           </div>
-        ))}
-      </div>
-      <button className="btn-ghost mt-2 text-brand-600" onClick={addItem}><Plus size={15} /> Add line item</button>
-
-      <div className="grid sm:grid-cols-2 gap-4 mt-4">
-        <Field label="Notes"><Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Optional note shown on the invoice" /></Field>
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 h-fit">
-          <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">{isGST ? 'Taxable Value' : 'Subtotal'}</span><span className="font-semibold">{money(t.taxable, cur, { decimals: 2 })}</span></div>
-          {Number(form.discount) > 0 && <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">Discount</span><span className="font-semibold">− {money(form.discount, cur)}</span></div>}
-          {isGST && !t.interState && <>
-            <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">CGST {t.rate / 2}%</span><span className="font-semibold">{money(t.cgst, cur, {decimals:2})}</span></div>
-            <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">SGST {t.rate / 2}%</span><span className="font-semibold">{money(t.sgst, cur, {decimals:2})}</span></div>
-          </>}
-          {isGST && t.interState && <div className="flex justify-between py-1.5 text-sm"><span className="text-slate-500">IGST {t.rate}%</span><span className="font-semibold">{money(t.igst, cur, {decimals:2})}</span></div>}
-          <div className="flex justify-between py-2 mt-1 border-t border-slate-200 dark:border-slate-700 text-base"><span className="font-bold">Total</span><span className="font-bold text-brand-600">{money(t.total, cur, { decimals: 2 })}</span></div>
-          {isGST && <p className="text-xs text-slate-400 mt-2">{t.interState ? 'Inter-state → IGST applied.' : 'Intra-state → CGST + SGST applied.'} Set the client's GST state code in the client profile to control this.</p>}
         </div>
-      </div>
-    </Modal><ClientEditor open={clientEditor.open} client={clientEditor.client} onClose={()=>setClientEditor({open:false,client:null})} onSaved={c=>onClientChange(c.id,c)}/></>
-  )
+      </Modal><ClientEditor open={clientEditor.open} client={clientEditor.client} onClose={()=>setClientEditor({open:false,client:null})} onSaved={c=>onClientChange(c.id,c)}/></>
+  );
 }
 
 function PaymentModal({ open, onClose, invoice }) {
@@ -173,7 +192,8 @@ function PaymentModal({ open, onClose, invoice }) {
   if (!invoice) return null
   return (
     <Modal open={open} onClose={onClose} title={`Record Payment — ${invoice.number}`} size="sm"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={() => { recordPayment(invoice.id, { amount: Number(amount), date, method }); onClose() }}>Record Payment</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button
+        onPress={() => { recordPayment(invoice.id, { amount: Number(amount), date, method }); onClose() }}>Record Payment</Button></>}>
       <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3 mb-4 text-sm flex justify-between">
         <span className="text-slate-500">Balance due</span><span className="font-bold">{money(invoice.total - invoice.amountPaid, invoice.currency)}</span>
       </div>
@@ -183,7 +203,7 @@ function PaymentModal({ open, onClose, invoice }) {
       </div>
       <Field label="Method" className="mt-3"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{['Bank Transfer', 'NEFT', 'UPI', 'Credit Card', 'Wire', 'Cash', 'Cheque'].map((m) => <option key={m}>{m}</option>)}</Select></Field>
     </Modal>
-  )
+  );
 }
 
 function DetailModal({ open, onClose, invoice, onPay, onEdit, onDuplicate }) {
@@ -194,19 +214,38 @@ function DetailModal({ open, onClose, invoice, onPay, onEdit, onDuplicate }) {
   return (
     <Modal open={open} onClose={onClose} title={invoice.number} size="lg"
       footer={<>
-        <button className="btn-outline" onClick={() => exportDOC(html, `${invoice.number}.doc`)}>DOCX</button>
-        <button className="btn-outline" onClick={() => exportPDF(html, invoice.number)}><Download size={15} /> PDF</button>
-        {invoice.status !== 'Paid' && invoice.status !== 'Cancelled' && <button className="btn-primary" onClick={() => { onPay(invoice); onClose() }}><CreditCard size={15} /> Record Payment</button>}
+        <Button onPress={() => exportDOC(html, `${invoice.number}.doc`)} variant='secondary'>DOCX</Button>
+        <Button
+          leadingIcon={RiDownloadLine}
+          onPress={() => exportPDF(html, invoice.number)}
+          variant='secondary'>PDF</Button>
+        {invoice.status !== 'Paid' && invoice.status !== 'Cancelled' && <Button leadingIcon={RiBankCardLine} onPress={() => { onPay(invoice); onClose() }}>Record Payment</Button>}
       </>}>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <Badge>{invoice.status}</Badge>
         <span className="text-sm text-slate-400">·</span>
-        <button className="btn-ghost !py-1 text-xs" onClick={() => setInvoiceStatus(invoice.id, 'Sent')}>Mark Sent</button>
-        <button className="btn-ghost !py-1 text-xs" onClick={() => setInvoiceStatus(invoice.id, 'Viewed')}>Mark Viewed</button>
-        <button className="btn-ghost !py-1 text-xs" onClick={() => setInvoiceStatus(invoice.id, 'Cancelled')}>Cancel</button>
-        <button className="btn-ghost !py-1 text-xs" onClick={() => { onEdit(invoice); onClose() }}>Edit</button>
+        <Button
+          onPress={() => setInvoiceStatus(invoice.id, 'Sent')}
+          variant='tertiary'
+          size='sm'>Mark Sent</Button>
+        <Button
+          onPress={() => setInvoiceStatus(invoice.id, 'Viewed')}
+          variant='tertiary'
+          size='sm'>Mark Viewed</Button>
+        <Button
+          onPress={() => setInvoiceStatus(invoice.id, 'Cancelled')}
+          variant='tertiary'
+          size='sm'>Cancel</Button>
+        <Button
+          onPress={() => { onEdit(invoice); onClose() }}
+          variant='tertiary'
+          size='sm'>Edit</Button>
       </div>
-      <button className="btn-outline mb-4" onClick={()=>{onDuplicate(invoice);onClose()}}><Copy size={15}/> Duplicate Invoice</button>
+      <Button
+        leadingIcon={RiFileCopyLine}
+        onPress={()=>{onDuplicate(invoice);onClose()}}
+        variant='secondary'
+        className='mb-4'>Duplicate Invoice</Button>
       {invoice.sourceFile&&<p className="text-xs text-slate-500 mb-3">Imported from {invoice.sourceFile}. Original number, date and printed taxes preserved.</p>}
       {invoice.importWarnings?.map(w=><p key={w} className="text-sm text-amber-700 mb-2">{w}</p>)}
       {invoice.paymentDateUnknown&&<p className="text-sm text-slate-500 mb-3">Marked paid on your instruction. Payment date not supplied.</p>}
@@ -231,7 +270,7 @@ function DetailModal({ open, onClose, invoice, onPay, onEdit, onDuplicate }) {
       </div>
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden" dangerouslySetInnerHTML={{ __html: html }} />
     </Modal>
-  )
+  );
 }
 
 export default function Invoices() {
@@ -286,19 +325,28 @@ export default function Invoices() {
   return (
     <div>
       {node}
-      <PageHeader stackActions title="Invoice Management" subtitle="GST & international invoicing with payment tracking" icon={Receipt}
+      <PageHeader stackActions title="Invoice Management" subtitle="GST & international invoicing with payment tracking" icon={RiBillLine}
         actions={<>
-          <Link className="btn-outline" to="/clients"><Users size={16}/> Clients</Link>
-          <button className="btn-outline" onClick={()=>setClientModal(true)}><Plus size={16}/> Add Client</button>
-          <button className="btn-outline" onClick={()=>setImportOpen(true)}><Upload size={16}/> Import PDFs</button>
-          <button className="btn-outline" onClick={() => exportCSV(invoices, [{ key: 'number', label: 'Number' }, { key: 'client', label: 'Client', value: (i) => clientName(i.clientId,i) }, { key: 'date', label: 'Date' }, { key: 'total', label: 'Total' }, { key: 'currency', label: 'Currency' }, { key: 'status', label: 'Status' }], 'invoices.csv')}><Download size={16} /> Export</button>
-          <button className="btn-primary" onClick={() => setEditor({ open: true, invoice: null })}><Plus size={16} /> Create Invoice</button>
+          <Link className="btn-outline" to="/clients"><RiGroupLine size={16}/> Clients</Link>
+          <Button
+            leadingIcon={RiAddLine}
+            onPress={()=>setClientModal(true)}
+            variant='secondary'>Add Client</Button>
+          <Button
+            leadingIcon={RiUploadLine}
+            onPress={()=>setImportOpen(true)}
+            variant='secondary'>Import PDFs</Button>
+          <Button
+            leadingIcon={RiDownloadLine}
+            onPress={() => exportCSV(invoices, [{ key: 'number', label: 'Number' }, { key: 'client', label: 'Client', value: (i) => clientName(i.clientId,i) }, { key: 'date', label: 'Date' }, { key: 'total', label: 'Total' }, { key: 'currency', label: 'Currency' }, { key: 'status', label: 'Status' }], 'invoices.csv')}
+            variant='secondary'>Export</Button>
+          <Button leadingIcon={RiAddLine} onPress={() => setEditor({ open: true, invoice: null })}>Create Invoice</Button>
         </>} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-        <StatCard label="Total Billed" value={compactMoney(totals.billed)} sub="Approx. INR · selected financial year" icon={Receipt} tone="brand" />
-        <StatCard label="Collected" value={compactMoney(totals.collected)} sub="Payments received" icon={CheckCircle2} tone="green" />
-        <StatCard label="Outstanding" value={compactMoney(totals.outstanding)} sub="Awaiting payment" icon={CreditCard} tone="amber" />
+        <StatCard label="Total Billed" value={compactMoney(totals.billed)} sub="Approx. INR · selected financial year" icon={RiBillLine} tone="brand" />
+        <StatCard label="Collected" value={compactMoney(totals.collected)} sub="Payments received" icon={RiCheckboxCircleLine} tone="green" />
+        <StatCard label="Outstanding" value={compactMoney(totals.outstanding)} sub="Awaiting payment" icon={RiBankCardLine} tone="amber" />
       </div>
 
       <p className="text-xs text-slate-500 mb-4">Billed in original currencies: {Object.entries(currencyTotals).map(([cur,total])=>`${cur} ${money(total,cur,{decimals:2})}`).join(' · ') || '—'}. INR summaries use the workspace’s indicative exchange rates.</p>
@@ -311,7 +359,7 @@ export default function Invoices() {
       </Card>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={Receipt} title="No invoices found" action={<button className="btn-primary" onClick={() => setEditor({ open: true, invoice: null })}><Plus size={16} /> Create Invoice</button>} /></Card>
+        <Card><EmptyState icon={RiBillLine} title="No invoices found" action={<Button leadingIcon={RiAddLine} onPress={() => setEditor({ open: true, invoice: null })}>Create Invoice</Button>} /></Card>
       ) : (
         <div className="card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
@@ -330,8 +378,25 @@ export default function Invoices() {
                     <td className="td"><Badge>{i.status}</Badge></td>
                     <td className="td text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
-                        <button className="btn-ghost !p-1.5" title="View" onClick={() => setDetail({ open: true, invoice: i })}><Eye size={15} /></button><button className="btn-ghost !p-1.5" title="Duplicate invoice" aria-label={`Duplicate ${i.number}`} onClick={(e)=>{e.stopPropagation();duplicate(i)}}><Copy size={15}/></button>
-                        <button className="btn-ghost !p-1.5 text-rose-500" title="Delete" onClick={() => remove(i)}><Trash2 size={15} /></button>
+                        <IconButton
+                          icon={RiEyeLine}
+                          onPress={() => setDetail({ open: true, invoice: i })}
+                          variant='ghost'
+                          size='sm'
+                          aria-label='View' /><IconButton
+                        icon={RiFileCopyLine}
+                        aria-label={`Duplicate ${i.number}`}
+                        onPress={(e)=>{e.stopPropagation();duplicate(i)}}
+                        variant='ghost'
+                        size='sm'
+                        aria-label='Duplicate invoice' />
+                        <IconButton
+                          icon={RiDeleteBinLine}
+                          onPress={() => remove(i)}
+                          variant='ghost'
+                          size='sm'
+                          aria-label='Delete'
+                          className='text-rose-500' />
                       </div>
                     </td>
                   </tr>
@@ -349,5 +414,5 @@ export default function Invoices() {
       <DetailModal open={detail.open} invoice={detail.invoice && (invoices.find(i=>i.id===detail.invoice.id)||detail.invoice)} onClose={() => setDetail({ open: false, invoice: null })}
         onPay={(inv) => setPay({ open: true, invoice: inv })} onDuplicate={duplicate} onEdit={(inv) => setEditor({ open: true, invoice: inv })} />
     </div>
-  )
+  );
 }

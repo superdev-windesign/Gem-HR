@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import {
-  HandCoins, Plus, Trash2, Copy, Pencil, ArrowDownLeft, ArrowUpRight, Users, Wallet, X,
-} from 'lucide-react'
+  RiAddLine, RiArrowLeftDownLine, RiArrowRightUpLine, RiCloseLine, RiDeleteBinLine, RiFileCopyLine, RiGroupLine, RiHandCoinLine, RiPencilLine, RiWallet3Line,
+} from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, Card, StatCard, Avatar, Badge, Modal, Field, Input, Textarea, Select, EmptyState, useConfirm } from '../components/ui'
 import { money, fmtDate, todayISO } from '../lib/format'
+
+import { Button, IconButton } from '@windesign-ds/react';
 
 // Add / edit a single ledger entry (given out or received back)
 function PaymentModal({ open, onClose, personName, initial, defaultType }) {
@@ -21,7 +23,7 @@ function PaymentModal({ open, onClose, personName, initial, defaultType }) {
   }
   return (
     <Modal open={open} onClose={onClose} title={`${editing ? 'Edit' : 'Add'} entry — ${personName}`} size="sm"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>{editing ? 'Save' : 'Add Entry'}</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>{editing ? 'Save' : 'Add Entry'}</Button></>}>
       <Field label="Type" className="mb-3">
         <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
           {[{ v: 'given', l: '↑ Paid / Given' }, { v: 'received', l: '↓ Got Back' }].map((o) => (
@@ -35,7 +37,7 @@ function PaymentModal({ open, onClose, personName, initial, defaultType }) {
       </div>
       <Field label="Note (optional)" className="mt-3"><Input value={f.note} onChange={(e) => set('note', e.target.value)} placeholder="e.g. April retainer" /></Field>
     </Modal>
-  )
+  );
 }
 
 function DuplicateModal({ open, onClose, payment }) {
@@ -44,11 +46,11 @@ function DuplicateModal({ open, onClose, payment }) {
   if (!payment) return null
   return (
     <Modal open={open} onClose={onClose} title="Duplicate for coming months" size="sm"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={() => { duplicatePayment(payment.id, Number(months) || 1); onClose() }}><Copy size={15} /> Create {months} entries</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button leadingIcon={RiFileCopyLine} onPress={() => { duplicatePayment(payment.id, Number(months) || 1); onClose() }}>Create{months}entries</Button></>}>
       <p className="text-sm text-slate-500 mb-4">Creates copies of <b>{money(payment.amount)}</b> for the next months (from {fmtDate(payment.date)}), same amount. You can edit any amount afterwards.</p>
       <Field label="Number of following months"><Input type="number" min="1" max="36" value={months} onChange={(e) => setMonths(e.target.value)} /></Field>
     </Modal>
-  )
+  );
 }
 
 function AddPersonModal({ open, onClose }) {
@@ -58,11 +60,11 @@ function AddPersonModal({ open, onClose }) {
   const submit = () => { if (!name.trim()) return; addPerson(name, note); setName(''); setNote(''); onClose() }
   return (
     <Modal open={open} onClose={onClose} title="Add Person" size="sm"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>Add Person</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>Add Person</Button></>}>
       <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh" autoFocus /></Field>
       <Field label="Note (optional)" className="mt-3"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="What this is for" /></Field>
     </Modal>
-  )
+  );
 }
 
 export default function CustomPayments() {
@@ -112,18 +114,18 @@ export default function CustomPayments() {
   return (
     <div>
       {node}
-      <PageHeader title="Custom Payments" subtitle="Track money you pay people & what you get back" icon={HandCoins}
-        actions={<button className="btn-primary" onClick={() => setPersonModal(true)}><Plus size={16} /> Add Person</button>} />
+      <PageHeader title="Custom Payments" subtitle="Track money you pay people & what you get back" icon={RiHandCoinLine}
+        actions={<Button leadingIcon={RiAddLine} onPress={() => setPersonModal(true)}>Add Person</Button>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="People" value={customPeople.length} icon={Users} tone="brand" />
-        <StatCard label="Total Given" value={money(grand.given)} sub="Paid out" icon={ArrowUpRight} tone="red" />
-        <StatCard label="Total Got Back" value={money(grand.received)} sub="Received" icon={ArrowDownLeft} tone="green" />
-        <StatCard label="Net Outstanding" value={money(grand.balance)} sub="Given − Got back" icon={Wallet} tone={grand.balance >= 0 ? 'amber' : 'green'} />
+        <StatCard label="People" value={customPeople.length} icon={RiGroupLine} tone="brand" />
+        <StatCard label="Total Given" value={money(grand.given)} sub="Paid out" icon={RiArrowRightUpLine} tone="red" />
+        <StatCard label="Total Got Back" value={money(grand.received)} sub="Received" icon={RiArrowLeftDownLine} tone="green" />
+        <StatCard label="Net Outstanding" value={money(grand.balance)} sub="Given − Got back" icon={RiWallet3Line} tone={grand.balance >= 0 ? 'amber' : 'green'} />
       </div>
 
       {customPeople.length === 0 ? (
-        <Card><EmptyState icon={HandCoins} title="No people yet" hint="Add a person, then log the payments you make to them and any amount you get back." action={<button className="btn-primary" onClick={() => setPersonModal(true)}><Plus size={16} /> Add Person</button>} /></Card>
+        <Card><EmptyState icon={RiHandCoinLine} title="No people yet" hint="Add a person, then log the payments you make to them and any amount you get back." action={<Button leadingIcon={RiAddLine} onPress={() => setPersonModal(true)}>Add Person</Button>} /></Card>
       ) : (
         <div className="grid lg:grid-cols-3 gap-4">
           {/* People list */}
@@ -163,8 +165,15 @@ export default function CustomPayments() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn-outline !py-1.5" onClick={() => setPayModal({ personId: selected.id, defaultType: 'received' })}><ArrowDownLeft size={15} /> Got Back</button>
-                    <button className="btn-primary !py-1.5" onClick={() => setPayModal({ personId: selected.id, defaultType: 'given' })}><Plus size={15} /> Add Payment</button>
+                    <Button
+                      leadingIcon={RiArrowLeftDownLine}
+                      onPress={() => setPayModal({ personId: selected.id, defaultType: 'received' })}
+                      variant='secondary'
+                      size='sm'>Got Back</Button>
+                    <Button
+                      leadingIcon={RiAddLine}
+                      onPress={() => setPayModal({ personId: selected.id, defaultType: 'given' })}
+                      size='sm'>Add Payment</Button>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
@@ -175,7 +184,7 @@ export default function CustomPayments() {
               </div>
 
               {ledger.length === 0 ? (
-                <div className="p-5"><EmptyState icon={Wallet} title="No entries yet" hint="Add a payment you made, then duplicate it across coming months." /></div>
+                <div className="p-5"><EmptyState icon={RiWallet3Line} title="No entries yet" hint="Add a payment you made, then duplicate it across coming months." /></div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
@@ -189,9 +198,25 @@ export default function CustomPayments() {
                           <td className={`td text-right font-semibold ${x.type === 'received' ? 'text-emerald-600' : 'text-rose-600'}`}>{x.type === 'received' ? '+ ' : '− '}{money(x.amount)}</td>
                           <td className="td text-right">
                             <div className="flex justify-end gap-1">
-                              {x.type === 'given' && <button className="btn-ghost !p-1.5" title="Duplicate for coming months" onClick={() => setDupModal(x)}><Copy size={15} /></button>}
-                              <button className="btn-ghost !p-1.5" title="Edit" onClick={() => setPayModal({ entry: x })}><Pencil size={15} /></button>
-                              <button className="btn-ghost !p-1.5 text-rose-500" title="Delete" onClick={() => removeEntry(x)}><Trash2 size={15} /></button>
+                              {x.type === 'given' && <IconButton
+                                icon={RiFileCopyLine}
+                                onPress={() => setDupModal(x)}
+                                variant='ghost'
+                                size='sm'
+                                aria-label='Duplicate for coming months' />}
+                              <IconButton
+                                icon={RiPencilLine}
+                                onPress={() => setPayModal({ entry: x })}
+                                variant='ghost'
+                                size='sm'
+                                aria-label='Edit' />
+                              <IconButton
+                                icon={RiDeleteBinLine}
+                                onPress={() => removeEntry(x)}
+                                variant='ghost'
+                                size='sm'
+                                aria-label='Delete'
+                                className='text-rose-500' />
                             </div>
                           </td>
                         </tr>
@@ -202,7 +227,11 @@ export default function CustomPayments() {
               )}
 
               <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800">
-                <button className="btn-ghost text-rose-600 -ml-2" onClick={() => removePerson(selected)}><Trash2 size={15} /> Delete {selected.name}</button>
+                <Button
+                  leadingIcon={RiDeleteBinLine}
+                  onPress={() => removePerson(selected)}
+                  variant='tertiary'
+                  className='text-rose-600 -ml-2'>Delete{selected.name}</Button>
               </div>
             </Card>
           )}
@@ -220,5 +249,5 @@ export default function CustomPayments() {
       />
       <DuplicateModal open={!!dupModal} onClose={() => setDupModal(null)} payment={dupModal} />
     </div>
-  )
+  );
 }

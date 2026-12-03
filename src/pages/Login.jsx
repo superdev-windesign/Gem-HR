@@ -1,7 +1,9 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { Moon, Sun, ShieldCheck, AlertCircle } from 'lucide-react'
+import { RiErrorWarningLine, RiMoonLine, RiShieldCheckLine, RiSunLine } from '@remixicon/react'
 import { useAuth } from '../store/AuthContext'
 import { useTheme } from '../store/ThemeContext'
+
+import { Button } from '@windesign-ds/react';
 
 export default function Login() {
   const { login, error, setError } = useAuth()
@@ -26,9 +28,7 @@ export default function Login() {
 
       {/* Auth panel */}
       <div className="flex flex-col items-center justify-center p-6 sm:p-12 relative">
-        <button onClick={toggle} className="btn-ghost !p-2 absolute top-5 right-5" title="Toggle theme">
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+        <Button onPress={toggle} variant='tertiary' className='absolute top-5 right-5'>{theme === 'dark' ? <RiSunLine size={20} /> : <RiMoonLine size={20} />}</Button>
 
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8 justify-center">
@@ -41,7 +41,7 @@ export default function Login() {
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 px-4 py-3 mb-5 text-sm">
-              <AlertCircle size={18} className="shrink-0 mt-0.5" />
+              <RiErrorWarningLine size={18} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -59,11 +59,11 @@ export default function Login() {
           </div>
 
           <div className="flex items-center gap-2 mt-8 text-xs text-slate-400">
-            <ShieldCheck size={14} />
+            <RiShieldCheckLine size={14} />
             <span>Access is restricted to approved accounts. Your identity is verified by Google.</span>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

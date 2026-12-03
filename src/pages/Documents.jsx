@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
-import { FileText, Download, FileSignature, Award, Receipt, FileCheck, ScrollText, Eye } from 'lucide-react'
+import { RiAwardLine, RiBillLine, RiDownloadLine, RiEyeLine, RiFileList2Line, RiFileShieldLine, RiFileTextLine, RiQuillPenLine } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, Card, SearchInput, Select, Badge, EmptyState, Modal } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 import { invoiceHTML, payslipHTML } from '../lib/documents'
 import { exportPDF, exportDOC } from '../lib/export'
 
+import { Button, IconButton } from '@windesign-ds/react';
+
 const TYPE_ICON = {
-  'Offer Letter': FileSignature, 'Appointment Letter': FileCheck, 'Promotion Letter': Award,
-  Payslip: Receipt, Invoice: Receipt, Contract: ScrollText, Certificate: FileText,
+  'Offer Letter': RiQuillPenLine, 'Appointment Letter': RiFileShieldLine, 'Promotion Letter': RiAwardLine,
+  Payslip: RiBillLine, Invoice: RiBillLine, Contract: RiFileList2Line, Certificate: RiFileTextLine,
 }
 const TYPES = ['All', 'Offer Letter', 'Appointment Letter', 'Promotion Letter', 'Payslip', 'Invoice', 'Contract', 'Certificate']
 
@@ -50,11 +52,11 @@ export default function Documents() {
 
   return (
     <div>
-      <PageHeader title="Document Center" subtitle={`${all.length} documents across the company`} icon={FileText} />
+      <PageHeader title="Document Center" subtitle={`${all.length} documents across the company`} icon={RiFileTextLine} />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-4">
         {counts.map((c) => {
-          const Icon = TYPE_ICON[c.type] || FileText
+          const Icon = TYPE_ICON[c.type] || RiFileTextLine
           return (
             <button key={c.type} onClick={() => setType(type === c.type ? 'All' : c.type)} className={`card !p-3 text-left transition ${type === c.type ? 'ring-2 ring-brand-500' : ''}`}>
               <Icon size={18} className="text-brand-600 mb-2" />
@@ -73,7 +75,7 @@ export default function Documents() {
       </Card>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={FileText} title="No documents found" hint="Generate offer letters, payslips and invoices — they all land here automatically." /></Card>
+        <Card><EmptyState icon={RiFileTextLine} title="No documents found" hint="Generate offer letters, payslips and invoices — they all land here automatically." /></Card>
       ) : (
         <div className="card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
@@ -83,7 +85,7 @@ export default function Documents() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filtered.map((d) => {
-                  const Icon = TYPE_ICON[d.type] || FileText
+                  const Icon = TYPE_ICON[d.type] || RiFileTextLine
                   return (
                     <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td className="td"><div className="flex items-center gap-3"><div className="grid place-items-center h-9 w-9 rounded-lg bg-brand-600/10 text-brand-600"><Icon size={16} /></div><span className="font-semibold">{d.name}</span></div></td>
@@ -94,14 +96,28 @@ export default function Documents() {
                       <td className="td text-right">
                         {d.html ? (
                           <div className="flex justify-end gap-1">
-                            <button className="btn-ghost !p-1.5" title="View" onClick={() => setPreview({ name: d.name, html: d.html })}><Eye size={16} /></button>
-                            <button className="btn-ghost !p-1.5" title="Download PDF" onClick={() => exportPDF(d.html, d.name)}><Download size={16} /></button>
-                            <button className="btn-ghost !p-1.5 text-xs font-bold" title="Save DOCX" onClick={() => exportDOC(d.html, fileBase(d.name) + '.doc')}>DOC</button>
+                            <IconButton
+                              icon={RiEyeLine}
+                              onPress={() => setPreview({ name: d.name, html: d.html })}
+                              variant='ghost'
+                              size='sm'
+                              aria-label='View' />
+                            <IconButton
+                              icon={RiDownloadLine}
+                              onPress={() => exportPDF(d.html, d.name)}
+                              variant='ghost'
+                              size='sm'
+                              aria-label='Download PDF' />
+                            <Button
+                              onPress={() => exportDOC(d.html, fileBase(d.name) + '.doc')}
+                              variant='tertiary'
+                              size='sm'
+                              className='font-bold'>DOC</Button>
                           </div>
                         ) : <span className="text-xs text-slate-400">no preview</span>}
                       </td>
                     </tr>
-                  )
+                  );
                 })}
               </tbody>
             </table>
@@ -111,11 +127,11 @@ export default function Documents() {
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.name || 'Document'} size="lg"
         footer={preview && <>
-          <button className="btn-outline" onClick={() => exportDOC(preview.html, fileBase(preview.name) + '.doc')}>Save DOCX</button>
-          <button className="btn-primary" onClick={() => exportPDF(preview.html, preview.name)}><Download size={15} /> Download PDF</button>
+          <Button onPress={() => exportDOC(preview.html, fileBase(preview.name) + '.doc')} variant='secondary'>Save DOCX</Button>
+          <Button leadingIcon={RiDownloadLine} onPress={() => exportPDF(preview.html, preview.name)}>Download PDF</Button>
         </>}>
         {preview && <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-4 overflow-x-auto" dangerouslySetInnerHTML={{ __html: preview.html }} />}
       </Modal>
     </div>
-  )
+  );
 }

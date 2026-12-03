@@ -1,15 +1,17 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
-  ArrowLeft, Mail, Phone, MapPin, Calendar, User, Briefcase, Wallet, FileText,
-  Award, FileSignature, FilePlus, Receipt, Clock, Download, Edit3, Trash2, ChevronRight,
-  GraduationCap, ArrowUpCircle,
-} from 'lucide-react'
+  RiArrowLeftLine, RiArrowRightSLine, RiArrowUpCircleLine, RiAwardLine, RiBillLine, RiBriefcaseLine, RiCalendarLine, RiDeleteBinLine, RiDownloadLine,
+  RiEditLine, RiFileAddLine, RiFileTextLine, RiGraduationCapLine, RiMailLine, RiMapPinLine, RiPhoneLine, RiQuillPenLine, RiTimeLine,
+  RiUserLine, RiWallet3Line,
+} from '@remixicon/react'
 import { useStore, splitTotalPay, monthlyEntitlement, monthsBetween } from '../store/StoreContext'
 import { PageHeader, Card, Avatar, Badge, Tabs, Modal, Field, Input, Select, Textarea, useConfirm, EmptyState } from '../components/ui'
 import { money, fmtDate, fmtDateTime } from '../lib/format'
 import { offerLetterHTML, internshipOfferLetterHTML, appointmentLetterHTML, promotionLetterHTML, payslipHTML, payslipBundleHTML } from '../lib/documents'
 import { exportPDF, exportDOC } from '../lib/export'
+
+import { Button, IconButton } from '@windesign-ds/react';
 
 function InfoRow({ icon: Icon, label, value }) {
   return (
@@ -58,9 +60,12 @@ function OfferModal({ emp, open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title="Generate Offer Letter" size="lg"
       footer={<>
-        <button className="btn-outline" onClick={() => exportPDF(build(), 'Offer Letter')}><Download size={16} /> Preview / PDF</button>
-        <button className="btn-outline" onClick={() => finalize(() => exportDOC(build(), `${emp.name}-Offer.doc`), 'DOCX')}>Save DOCX</button>
-        <button className="btn-primary" onClick={() => finalize(() => exportPDF(build(), 'Offer Letter'), 'PDF')}>Generate & Store</button>
+        <Button
+          leadingIcon={RiDownloadLine}
+          onPress={() => exportPDF(build(), 'Offer Letter')}
+          variant='secondary'>Preview / PDF</Button>
+        <Button onPress={() => finalize(() => exportDOC(build(), `${emp.name}-Offer.doc`), 'DOCX')} variant='secondary'>Save DOCX</Button>
+        <Button onPress={() => finalize(() => exportPDF(build(), 'Offer Letter'), 'PDF')}>Generate & Store</Button>
       </>}>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Candidate Name"><Input value={d.candidateName} onChange={(e) => set('candidateName', e.target.value)} /></Field>
@@ -84,7 +89,7 @@ function OfferModal({ emp, open, onClose }) {
         <div><p className="text-xs text-slate-500">Annual CTC</p><p className="text-lg font-bold text-brand-600">{money(annual)}</p></div>
       </div>
     </Modal>
-  )
+  );
 }
 
 // ---------- Appointment Letter Modal ----------
@@ -97,9 +102,13 @@ function AppointmentModal({ emp, open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title="Generate Appointment Letter" size="lg"
       footer={<>
-        <button className="btn-outline" onClick={() => exportPDF(build(), 'Appointment Letter')}><Download size={16} /> Preview / PDF</button>
-        <button className="btn-outline" onClick={() => finalize(() => exportDOC(build(), `${emp.name}-Appointment.doc`), 'DOCX')}>Save DOCX</button>
-        <button className="btn-primary" onClick={() => finalize(() => exportPDF(build(), 'Appointment Letter'), 'PDF')}>Generate & Store</button>
+        <Button
+          leadingIcon={RiDownloadLine}
+          onPress={() => exportPDF(build(), 'Appointment Letter')}
+          variant='secondary'>Preview / PDF</Button>
+        <Button onPress={() => finalize(() => exportDOC(build(), `${emp.name}-Appointment.doc`), 'DOCX')} variant='secondary'>Save DOCX</Button>
+        <Button
+          onPress={() => finalize(() => exportPDF(build(), 'Appointment Letter'), 'PDF')}>Generate & Store</Button>
       </>}>
       <p className="text-sm text-slate-500 mb-4">Details are auto-pulled from the profile. Edit before generation if needed.</p>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -110,7 +119,7 @@ function AppointmentModal({ emp, open, onClose }) {
         <Field label="Location"><Input value={d.location} onChange={(e) => set('location', e.target.value)} /></Field>
       </div>
     </Modal>
-  )
+  );
 }
 
 // ---------- Promotion Modal ----------
@@ -134,9 +143,9 @@ function PromoteModal({ emp, open, onClose }) {
   }
   return (
     <Modal open={open} onClose={onClose} title={`Promote ${emp.name}`} size="lg"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button>
-        <button className="btn-outline" onClick={() => submit(false)}>Promote Only</button>
-        <button className="btn-primary" onClick={() => submit(true)}>Promote & Generate Letter</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button>
+        <Button onPress={() => submit(false)} variant='secondary'>Promote Only</Button>
+        <Button onPress={() => submit(true)}>Promote & Generate Letter</Button></>}>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Current Designation"><Input value={d.fromDesignation} disabled /></Field>
         <Field label="New Designation *"><Input value={d.toDesignation} onChange={(e) => set('toDesignation', e.target.value)} placeholder="Senior Product Designer" /></Field>
@@ -148,7 +157,7 @@ function PromoteModal({ emp, open, onClose }) {
       </div>
       <Field label="Promotion Notes" className="mt-4"><Textarea value={d.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
     </Modal>
-  )
+  );
 }
 
 // ---------- Payslip Modal (single month, or bulk over a date range) ----------
@@ -205,15 +214,15 @@ function PayslipModal({ emp, open, onClose }) {
     <Modal open={open} onClose={onClose} title={`Generate Payslip — ${emp.name}`} size={mode === 'range' ? 'lg' : 'md'}
       footer={mode === 'single' ? (
         <>
-          <button className="btn-outline" onClick={() => runSingle((s) => exportDOC(payslipHTML(emp, s, settings.company), `${emp.name}-Payslip.doc`))}>Save DOCX</button>
-          <button className="btn-primary" onClick={() => runSingle((s) => exportPDF(payslipHTML(emp, s, settings.company), 'Payslip'))}>Generate PDF</button>
+          <Button onPress={() => runSingle((s) => exportDOC(payslipHTML(emp, s, settings.company), `${emp.name}-Payslip.doc`))} variant='secondary'>Save DOCX</Button>
+          <Button
+            onPress={() => runSingle((s) => exportPDF(payslipHTML(emp, s, settings.company), 'Payslip'))}>Generate PDF</Button>
         </>
       ) : (
         <>
-          <button className="btn-outline" onClick={() => runRange(null)}>Generate & Store Only</button>
-          <button className="btn-primary" disabled={!months.length} onClick={() => runRange((ss) => exportPDF(payslipBundleHTML(emp, ss, settings.company), `Payslips ${label(from)} – ${label(to)}`))}>
-            <Download size={15} /> Generate {months.length} Payslip{months.length === 1 ? '' : 's'} (PDF)
-          </button>
+          <Button onPress={() => runRange(null)} variant='secondary'>Generate & Store Only</Button>
+          <Button leadingIcon={RiDownloadLine} isDisabled={!months.length} onPress={() => runRange((ss) => exportPDF(payslipBundleHTML(emp, ss, settings.company), `Payslips ${label(from)} – ${label(to)}`))}>Generate{months.length}Payslip{months.length === 1 ? '' : 's'}(PDF)
+          </Button>
         </>
       )}>
       <div className="mb-4"><Tabs active={mode} onChange={setMode} tabs={[{ value: 'single', label: 'Single Month' }, { value: 'range', label: 'Date Range (Bulk)' }]} /></div>
@@ -250,7 +259,11 @@ function PayslipModal({ emp, open, onClose }) {
             <Field label="To Month"><Input type="month" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
             <div className="flex gap-2">
               <Field label="Set all months to (₹)" className="flex-1"><Input type="number" value={fillAll} onChange={(e) => setFillAll(e.target.value)} placeholder="e.g. 30000" /></Field>
-              <button className="btn-outline mb-0.5" onClick={applyAll} disabled={!months.length}>Apply</button>
+              <Button
+                onPress={applyAll}
+                isDisabled={!months.length}
+                variant='secondary'
+                className='mb-0.5'>Apply</Button>
             </div>
           </div>
 
@@ -296,7 +309,7 @@ function PayslipModal({ emp, open, onClose }) {
       )}
       <p className="text-xs text-slate-400 mt-4">PF/ESIC/TDS follow the employee's enable toggles. Regenerating a month replaces its existing payslip. All slips are stored in the profile, Document Center & timeline.</p>
     </Modal>
-  )
+  );
 }
 
 // ---------- Internship Offer Letter Modal ----------
@@ -321,9 +334,13 @@ function InternshipOfferModal({ emp, open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title="Generate Internship Offer Letter" size="lg"
       footer={<>
-        <button className="btn-outline" onClick={() => exportPDF(build(), 'Internship Offer Letter')}><Download size={16} /> Preview / PDF</button>
-        <button className="btn-outline" onClick={() => finalize(() => exportDOC(build(), `${emp.name}-Internship-Offer.doc`), 'DOCX')}>Save DOCX</button>
-        <button className="btn-primary" onClick={() => finalize(() => exportPDF(build(), 'Internship Offer Letter'), 'PDF')}>Generate & Store</button>
+        <Button
+          leadingIcon={RiDownloadLine}
+          onPress={() => exportPDF(build(), 'Internship Offer Letter')}
+          variant='secondary'>Preview / PDF</Button>
+        <Button onPress={() => finalize(() => exportDOC(build(), `${emp.name}-Internship-Offer.doc`), 'DOCX')} variant='secondary'>Save DOCX</Button>
+        <Button
+          onPress={() => finalize(() => exportPDF(build(), 'Internship Offer Letter'), 'PDF')}>Generate & Store</Button>
       </>}>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Candidate Name"><Input value={d.candidateName} onChange={(e) => set('candidateName', e.target.value)} /></Field>
@@ -339,7 +356,7 @@ function InternshipOfferModal({ emp, open, onClose }) {
       </div>
       <p className="text-xs text-slate-400 mt-4">Includes the standard ten internship terms and the acknowledgement block, on the Windesign letterhead.</p>
     </Modal>
-  )
+  );
 }
 
 // ---------- Convert Intern → Full Time Modal ----------
@@ -378,9 +395,9 @@ function ConvertInternModal({ emp, open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title={`Convert to Full Time — ${emp.name}`} size="lg"
       footer={<>
-        <button className="btn-outline" onClick={onClose}>Cancel</button>
-        <button className="btn-outline" onClick={() => submit(false)}>Convert Only</button>
-        <button className="btn-primary" onClick={() => submit(true)}><ArrowUpCircle size={16} /> Convert & Appointment Letter</button>
+        <Button onPress={onClose} variant='secondary'>Cancel</Button>
+        <Button onPress={() => submit(false)} variant='secondary'>Convert Only</Button>
+        <Button leadingIcon={RiArrowUpCircleLine} onPress={() => submit(true)}>Convert & Appointment Letter</Button>
       </>}>
       <div className="rounded-xl bg-brand-600/10 p-3 mb-4 text-sm text-slate-600 dark:text-slate-300">
         Internship code <b>{emp.empId}</b> will be retained in the timeline, and a new employee code issued below. {emp.name} will move into the full-time employee list.
@@ -396,7 +413,7 @@ function ConvertInternModal({ emp, open, onClose }) {
       </div>
       <p className="text-xs text-slate-400 mt-4">Salary components are recalculated from the CTC, and PF/ESIC/TDS are switched on (editable afterwards).</p>
     </Modal>
-  )
+  );
 }
 
 // ---------- Edit Employee Modal (Personal / Professional / Compensation) ----------
@@ -438,7 +455,7 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
 
   return (
     <Modal open={open} onClose={onClose} title={`${titles[section]} — ${emp.name}`} size="lg"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={save}>Save Changes</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={save}>Save Changes</Button></>}>
       {show('personal') && <>
       <h4 className="font-bold text-sm uppercase tracking-wide text-slate-500 mb-3">Personal</h4>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -485,15 +502,15 @@ function EditEmployeeModal({ emp, open, onClose, section = 'all' }) {
       </div>
       </>}
     </Modal>
-  )
+  );
 }
 
 const TL_ICON = {
-  'Employee Created': User, 'Offer Letter Generated': FileSignature, 'Offer Accepted': FileText,
-  'Appointment Letter Generated': FilePlus, 'Salary Revision': Wallet, Promotion: Award,
-  'Department Change': Briefcase, 'Manager Change': User, Resignation: ArrowLeft, Exit: ArrowLeft,
-  'Payslip Generated': Receipt, 'Document Generated': FileText,
-  'Internship Offer Letter Generated': GraduationCap, 'Converted to Full Time': ArrowUpCircle,
+  'Employee Created': RiUserLine, 'Offer Letter Generated': RiQuillPenLine, 'Offer Accepted': RiFileTextLine,
+  'Appointment Letter Generated': RiFileAddLine, 'Salary Revision': RiWallet3Line, Promotion: RiAwardLine,
+  'Department Change': RiBriefcaseLine, 'Manager Change': RiUserLine, Resignation: RiArrowLeftLine, Exit: RiArrowLeftLine,
+  'Payslip Generated': RiBillLine, 'Document Generated': RiFileTextLine,
+  'Internship Offer Letter Generated': RiGraduationCapLine, 'Converted to Full Time': RiArrowUpCircleLine,
 }
 
 export default function EmployeeProfile() {
@@ -523,7 +540,11 @@ export default function EmployeeProfile() {
   return (
     <div>
       {node}
-      <button onClick={() => nav('/employees')} className="btn-ghost mb-3 -ml-2"><ArrowLeft size={16} /> Back to Employees</button>
+      <Button
+        leadingIcon={RiArrowLeftLine}
+        onPress={() => nav('/employees')}
+        variant='tertiary'
+        className='mb-3 -ml-2'>Back to Employees</Button>
 
       <Card className="mb-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -536,19 +557,37 @@ export default function EmployeeProfile() {
             <p className="text-slate-500 dark:text-slate-400">{emp.designation} · {emp.department} · {emp.empId}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-outline" onClick={() => setModal('edit')}><Edit3 size={16} /> Edit</button>
+            <Button
+              leadingIcon={RiEditLine}
+              onPress={() => setModal('edit')}
+              variant='secondary'>Edit</Button>
             {isIntern ? (
               <>
-                <button className="btn-outline" onClick={() => setModal('internOffer')}><FileSignature size={16} /> Internship Offer</button>
-                <button className="btn-outline" onClick={() => setModal('payslip')}><Receipt size={16} /> Payslip</button>
-                <button className="btn-primary" onClick={() => setModal('convert')}><ArrowUpCircle size={16} /> Convert to Full Time</button>
+                <Button
+                  leadingIcon={RiQuillPenLine}
+                  onPress={() => setModal('internOffer')}
+                  variant='secondary'>Internship Offer</Button>
+                <Button
+                  leadingIcon={RiBillLine}
+                  onPress={() => setModal('payslip')}
+                  variant='secondary'>Payslip</Button>
+                <Button leadingIcon={RiArrowUpCircleLine} onPress={() => setModal('convert')}>Convert to Full Time</Button>
               </>
             ) : (
               <>
-                <button className="btn-outline" onClick={() => setModal('offer')}><FileSignature size={16} /> Offer Letter</button>
-                <button className="btn-outline" onClick={() => setModal('appointment')}><FilePlus size={16} /> Appointment</button>
-                <button className="btn-outline" onClick={() => setModal('promote')}><Award size={16} /> Promote</button>
-                <button className="btn-primary" onClick={() => setModal('payslip')}><Receipt size={16} /> Payslip</button>
+                <Button
+                  leadingIcon={RiQuillPenLine}
+                  onPress={() => setModal('offer')}
+                  variant='secondary'>Offer Letter</Button>
+                <Button
+                  leadingIcon={RiFileAddLine}
+                  onPress={() => setModal('appointment')}
+                  variant='secondary'>Appointment</Button>
+                <Button
+                  leadingIcon={RiAwardLine}
+                  onPress={() => setModal('promote')}
+                  variant='secondary'>Promote</Button>
+                <Button leadingIcon={RiBillLine} onPress={() => setModal('payslip')}>Payslip</Button>
               </>
             )}
           </div>
@@ -556,7 +595,7 @@ export default function EmployeeProfile() {
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-400">
           {emp.internId && (
             <span className="rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2 py-1 font-medium">
-              <GraduationCap size={11} className="inline mb-0.5 mr-1" />
+              <RiGraduationCapLine size={11} className="inline mb-0.5 mr-1" />
               Converted from internship {emp.internId}{emp.convertedOn ? ` on ${fmtDate(emp.convertedOn)}` : ''}
             </span>
           )}
@@ -576,30 +615,45 @@ export default function EmployeeProfile() {
         <div className="grid lg:grid-cols-3 gap-4">
           <Card>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold flex items-center gap-2"><User size={16} className="text-brand-600" /> Personal</h3>
-              <button className="btn-ghost !p-1.5" title="Edit personal details" onClick={() => setModal('edit:personal')}><Edit3 size={15} /></button>
+              <h3 className="font-bold flex items-center gap-2"><RiUserLine size={16} className="text-brand-600" /> Personal</h3>
+              <IconButton
+                icon={RiEditLine}
+                onPress={() => setModal('edit:personal')}
+                variant='ghost'
+                size='sm'
+                aria-label='Edit personal details' />
             </div>
-            <InfoRow icon={Mail} label="Email" value={emp.email} />
-            <InfoRow icon={Phone} label="Mobile" value={emp.mobile} />
-            <InfoRow icon={MapPin} label="Address" value={emp.address} />
-            <InfoRow icon={Calendar} label="Date of Birth" value={emp.dob && fmtDate(emp.dob)} />
-            <InfoRow icon={Phone} label="Emergency Contact" value={emp.emergencyContact} />
+            <InfoRow icon={RiMailLine} label="Email" value={emp.email} />
+            <InfoRow icon={RiPhoneLine} label="Mobile" value={emp.mobile} />
+            <InfoRow icon={RiMapPinLine} label="Address" value={emp.address} />
+            <InfoRow icon={RiCalendarLine} label="Date of Birth" value={emp.dob && fmtDate(emp.dob)} />
+            <InfoRow icon={RiPhoneLine} label="Emergency Contact" value={emp.emergencyContact} />
           </Card>
           <Card>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold flex items-center gap-2"><Briefcase size={16} className="text-brand-600" /> Professional</h3>
-              <button className="btn-ghost !p-1.5" title="Edit professional details" onClick={() => setModal('edit:professional')}><Edit3 size={15} /></button>
+              <h3 className="font-bold flex items-center gap-2"><RiBriefcaseLine size={16} className="text-brand-600" /> Professional</h3>
+              <IconButton
+                icon={RiEditLine}
+                onPress={() => setModal('edit:professional')}
+                variant='ghost'
+                size='sm'
+                aria-label='Edit professional details' />
             </div>
-            <InfoRow icon={Briefcase} label="Designation" value={emp.designation} />
-            <InfoRow icon={Briefcase} label="Department" value={emp.department} />
-            <InfoRow icon={Calendar} label="Joining Date" value={fmtDate(emp.joiningDate)} />
-            <InfoRow icon={User} label="Reporting Manager" value={emp.manager} />
-            <InfoRow icon={MapPin} label="Work Location" value={emp.location} />
+            <InfoRow icon={RiBriefcaseLine} label="Designation" value={emp.designation} />
+            <InfoRow icon={RiBriefcaseLine} label="Department" value={emp.department} />
+            <InfoRow icon={RiCalendarLine} label="Joining Date" value={fmtDate(emp.joiningDate)} />
+            <InfoRow icon={RiUserLine} label="Reporting Manager" value={emp.manager} />
+            <InfoRow icon={RiMapPinLine} label="Work Location" value={emp.location} />
           </Card>
           <Card>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold flex items-center gap-2"><Wallet size={16} className="text-brand-600" /> Compensation</h3>
-              <button className="btn-ghost !p-1.5" title="Edit compensation" onClick={() => setModal('edit:compensation')}><Edit3 size={15} /></button>
+              <h3 className="font-bold flex items-center gap-2"><RiWallet3Line size={16} className="text-brand-600" /> Compensation</h3>
+              <IconButton
+                icon={RiEditLine}
+                onPress={() => setModal('edit:compensation')}
+                variant='ghost'
+                size='sm'
+                aria-label='Edit compensation' />
             </div>
             <SalaryRow label="Annual CTC" value={c.ctc} />
             <div className="my-2 border-t border-slate-100 dark:border-slate-800" />
@@ -618,10 +672,10 @@ export default function EmployeeProfile() {
 
       {tab === 'timeline' && (
         <Card>
-          {empTimeline.length === 0 ? <EmptyState icon={Clock} title="No timeline events yet" /> : (
+          {empTimeline.length === 0 ? <EmptyState icon={RiTimeLine} title="No timeline events yet" /> : (
             <ol className="relative border-l-2 border-slate-200 dark:border-slate-800 ml-3 space-y-5">
               {empTimeline.map((t) => {
-                const Icon = TL_ICON[t.type] || FileText
+                const Icon = TL_ICON[t.type] || RiFileTextLine
                 return (
                   <li key={t.id} className="ml-6">
                     <span className="absolute -left-[13px] grid place-items-center h-6 w-6 rounded-full bg-brand-600 text-white"><Icon size={12} /></span>
@@ -640,11 +694,11 @@ export default function EmployeeProfile() {
 
       {tab === 'documents' && (
         <Card className="!p-0 overflow-hidden">
-          {empDocs.length === 0 ? <div className="p-5"><EmptyState icon={FileText} title="No documents generated" hint="Use the action buttons above to generate offer letters, payslips and more." /></div> : (
+          {empDocs.length === 0 ? <div className="p-5"><EmptyState icon={RiFileTextLine} title="No documents generated" hint="Use the action buttons above to generate offer letters, payslips and more." /></div> : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {empDocs.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="grid place-items-center h-9 w-9 rounded-lg bg-brand-600/10 text-brand-600"><FileText size={16} /></div>
+                  <div className="grid place-items-center h-9 w-9 rounded-lg bg-brand-600/10 text-brand-600"><RiFileTextLine size={16} /></div>
                   <div className="flex-1 min-w-0"><p className="font-semibold text-sm">{d.type}</p><p className="text-xs text-slate-400">{d.format || 'PDF'} · {fmtDateTime(d.date)}</p></div>
                 </div>
               ))}
@@ -655,7 +709,7 @@ export default function EmployeeProfile() {
 
       {tab === 'payslips' && (
         <Card className="!p-0 overflow-hidden">
-          {empSlips.length === 0 ? <div className="p-5"><EmptyState icon={Receipt} title="No payslips generated" action={<button className="btn-primary" onClick={() => setModal('payslip')}>Generate Payslip</button>} /></div> : (
+          {empSlips.length === 0 ? <div className="p-5"><EmptyState icon={RiBillLine} title="No payslips generated" action={<Button onPress={() => setModal('payslip')}>Generate Payslip</Button>} /></div> : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {empSlips.map((s) => (
                 <div key={s.id} className="flex items-center justify-between px-5 py-3">
@@ -668,7 +722,12 @@ export default function EmployeeProfile() {
                   </div>
                   <div className="flex items-center gap-3">
                     <p className="font-bold text-emerald-600">{money(s.net)}</p>
-                    <button className="btn-ghost !p-1.5" onClick={() => exportPDF(payslipHTML(emp, s, settings.company), 'Payslip')}><Download size={16} /></button>
+                    <IconButton
+                      icon={RiDownloadLine}
+                      onPress={() => exportPDF(payslipHTML(emp, s, settings.company), 'Payslip')}
+                      variant='ghost'
+                      size='sm'
+                      aria-label='Download' />
                   </div>
                 </div>
               ))}
@@ -678,7 +737,11 @@ export default function EmployeeProfile() {
       )}
 
       <div className="mt-6">
-        <button className="btn-ghost text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20" onClick={remove}><Trash2 size={16} /> Delete Employee</button>
+        <Button
+          leadingIcon={RiDeleteBinLine}
+          onPress={remove}
+          variant='tertiary'
+          className='text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20'>Delete Employee</Button>
       </div>
 
       <EditEmployeeModal emp={emp} open={(modal || '').startsWith('edit')} section={(modal || '').split(':')[1] || 'all'} onClose={() => setModal(null)} />
@@ -689,5 +752,5 @@ export default function EmployeeProfile() {
       <PromoteModal emp={emp} open={modal === 'promote'} onClose={() => setModal(null)} />
       <PayslipModal emp={emp} open={modal === 'payslip'} onClose={() => setModal(null)} />
     </div>
-  )
+  );
 }

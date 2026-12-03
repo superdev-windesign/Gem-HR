@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Users, Plus, Download, Filter, Upload, Briefcase, GraduationCap } from 'lucide-react'
+import { RiAddLine, RiDownloadLine, RiGroupLine } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
 import { PageHeader, SearchInput, Select, Modal, Field, Input, Avatar, Badge, EmptyState, Card } from '../components/ui'
 import { exportCSV, exportExcel } from '../lib/export'
 import { money, compactMoney } from '../lib/format'
+
+import { Button, RadioCard, RadioGroup, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
 
 const TYPES = ['Full Time', 'Intern', 'Freelancer', 'Contractor']
 const DEPTS = ['Leadership', 'Design', 'Engineering', 'Marketing', 'People', 'Finance', 'Operations']
@@ -62,20 +63,12 @@ function CreateEmployeeModal({ open, onClose }) {
 
   return (
     <Modal open={open} onClose={onClose} title={isIntern ? 'Create Intern' : 'Create Employee'} size="lg"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>{isIntern ? 'Create Intern' : 'Create Employee'}</button></>}>
-      {/* Kind selector — drives the ID series and the pay fields */}
-      <div className="grid sm:grid-cols-2 gap-3 mb-5">
-        {[
-          { v: 'Full Time', icon: Briefcase, t: 'Permanent Employee', d: 'Employee code · full salary structure' },
-          { v: 'Intern', icon: GraduationCap, t: 'Intern', d: 'Internship code · monthly stipend' },
-        ].map((o) => (
-          <button key={o.v} onClick={() => setKind(o.v)}
-            className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${form.type === o.v ? 'border-brand-500 ring-2 ring-brand-500/30 bg-brand-600/5' : 'border-slate-200 dark:border-slate-700 hover:border-brand-400'}`}>
-            <div className={`grid place-items-center h-9 w-9 rounded-lg shrink-0 ${form.type === o.v ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}><o.icon size={17} /></div>
-            <div><p className="font-semibold text-sm">{o.t}</p><p className="text-xs text-slate-400">{o.d}</p></div>
-          </button>
-        ))}
-      </div>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>{isIntern ? 'Create Intern' : 'Create Employee'}</Button></>}>
+      {/* Kind selector: drives the ID series and the pay fields */}
+      <RadioGroup aria-label="Kind of hire" value={form.type === 'Intern' ? 'Intern' : 'Full Time'} onChange={setKind} className="mb-5 grid gap-3 sm:grid-cols-2">
+        <RadioCard value="Full Time" title="Permanent Employee" description="Employee code · full salary structure" />
+        <RadioCard value="Intern" title="Intern" description="Internship code · monthly stipend" />
+      </RadioGroup>
 
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label={isIntern ? 'Internship Code' : 'Employee ID'}><Input value={form.empId} onChange={(e) => set('empId', e.target.value)} /></Field>
@@ -98,18 +91,17 @@ function CreateEmployeeModal({ open, onClose }) {
           <Field label="Annual CTC (₹)"><Input type="number" value={form.ctc} onChange={(e) => set('ctc', e.target.value)} /></Field>
         )}
       </div>
-      <p className="text-xs text-slate-400 mt-4">
+      <p className="text-caption text-fg-tertiary mt-4">
         {isIntern
           ? 'Interns get an internship code and a flat monthly stipend (PF/ESIC/TDS off by default). You can issue an Internship Offer Letter and later convert them to full-time from their profile.'
           : 'Salary components (Basic/HRA/allowances/PF/Tax) are auto-calculated from CTC and editable later in the profile.'}
       </p>
     </Modal>
-  )
+  );
 }
 
 export default function Employees() {
   const { employees } = useStore()
-  const nav = useNavigate()
   const [q, setQ] = useState('')
   const [type, setType] = useState('All')
   const [dept, setDept] = useState('All')
@@ -135,61 +127,74 @@ export default function Employees() {
 
   return (
     <div>
-      <PageHeader title="Employee Management" subtitle={`${employees.length} people in your organization`} icon={Users}
+      <PageHeader title="Employee Management" subtitle={`${employees.length} people in your organization`} icon={RiGroupLine}
         actions={
           <>
-            <button className="btn-outline" onClick={() => exportCSV(filtered, columns, 'employees.csv')}><Download size={16} /> CSV</button>
-            <button className="btn-outline" onClick={() => exportExcel(filtered, columns, 'employees.xls', 'Employees')}><Download size={16} /> Excel</button>
-            <button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus size={16} /> Create Employee</button>
+            <Button
+              leadingIcon={RiDownloadLine}
+              onPress={() => exportCSV(filtered, columns, 'employees.csv')}
+              variant='secondary'>CSV</Button>
+            <Button
+              leadingIcon={RiDownloadLine}
+              onPress={() => exportExcel(filtered, columns, 'employees.xls', 'Employees')}
+              variant='secondary'>Excel</Button>
+            <Button leadingIcon={RiAddLine} onPress={() => setCreateOpen(true)}>Create Employee</Button>
           </>
         }
       />
 
-      <Card className="!p-4 mb-4">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <SearchInput value={q} onChange={setQ} placeholder="Search by name, ID, role…" />
-          <Select value={type} onChange={(e) => setType(e.target.value)}><option>All</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>
-          <Select value={dept} onChange={(e) => setDept(e.target.value)}><option value="All">All Departments</option>{DEPTS.map((d) => <option key={d}>{d}</option>)}</Select>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)}><option>All</option><option>Active</option><option>Resigned</option><option>Inactive</option></Select>
-        </div>
-      </Card>
-
-      {filtered.length === 0 ? (
-        <Card><EmptyState icon={Users} title="No employees found" hint="Try adjusting filters, or create your first employee." action={<button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus size={16} /> Create Employee</button>} /></Card>
-      ) : (
-        <div className="card !p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                <tr><th className="th">Employee</th><th className="th">Designation</th><th className="th">Department</th><th className="th">Type</th><th className="th text-right">CTC</th><th className="th">Status</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.map((e) => (
-                  <tr key={e.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" onClick={() => nav(`/employees/${e.id}`)}>
-                    <td className="td">
-                      <div className="flex items-center gap-3">
-                        <Avatar name={e.name} src={e.photo} size={38} />
-                        <div><p className="font-semibold text-slate-800 dark:text-slate-100">{e.name}</p><p className="text-xs text-slate-400">{e.empId} · {e.email}</p></div>
-                      </div>
-                    </td>
-                    <td className="td">{e.designation}</td>
-                    <td className="td">{e.department}</td>
-                    <td className="td"><Badge>{e.type}</Badge></td>
-                    <td className="td text-right font-semibold">
-                      {e.type === 'Intern'
-                        ? <>{money(e.compensation?.basic)}<span className="text-xs font-normal text-slate-400">/mo</span></>
-                        : compactMoney(e.compensation?.ctc)}
-                    </td>
-                    <td className="td"><Badge>{e.status}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Card
+        toolbar={
+          <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <SearchInput value={q} onChange={setQ} placeholder="Search by name, ID, role…" />
+            <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}><option value="All">All types</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>
+            <Select aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value)}><option value="All">All departments</option>{DEPTS.map((d) => <option key={d}>{d}</option>)}</Select>
+            <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="All">All statuses</option><option>Active</option><option>Resigned</option><option>Inactive</option></Select>
           </div>
-        </div>
-      )}
+        }
+        panelClassName="overflow-hidden"
+      >
+        {filtered.length === 0 ? (
+          <EmptyState icon={RiGroupLine} title="No employees found" hint="Try adjusting filters, or create your first employee." action={<Button leadingIcon={RiAddLine} onPress={() => setCreateOpen(true)}>Create Employee</Button>} />
+        ) : (
+          <Table aria-label="Employees">
+            <TableHeader>
+              <TableHead id="name" label="Employee" isRowHeader />
+              <TableHead id="designation" label="Designation" />
+              <TableHead id="department" label="Department" />
+              <TableHead id="type" label="Type" />
+              <TableHead id="ctc" label="CTC" className="text-end" />
+              <TableHead id="status" label="Status" />
+            </TableHeader>
+            <TableBody items={filtered}>
+              {(e) => (
+                <TableRow id={e.id} href={`/employees/${e.id}`}>
+                  <TableCell textValue={e.name}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar name={e.name} src={e.photo} size={32} />
+                      <div className="min-w-0">
+                        <p className="truncate text-body-sm-strong text-fg" title={e.name}>{e.name}</p>
+                        <p className="truncate text-caption text-fg-tertiary">{e.empId} · {e.email}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>{e.designation}</TableCell>
+                  <TableCell>{e.department}</TableCell>
+                  <TableCell><Badge>{e.type}</Badge></TableCell>
+                  <TableCell className="text-end tabular-nums text-body-sm-strong text-fg">
+                    {e.type === 'Intern'
+                      ? <>{money(e.compensation?.basic)}<span className="text-caption text-fg-tertiary">/mo</span></>
+                      : compactMoney(e.compensation?.ctc)}
+                  </TableCell>
+                  <TableCell><Badge>{e.status}</Badge></TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
 
       <CreateEmployeeModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
-  )
+  );
 }

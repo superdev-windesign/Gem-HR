@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
-import { FileText, Download, FileSignature, Award, Receipt, FileCheck, ScrollText, Eye } from 'lucide-react'
+import { RiAwardLine, RiBillLine, RiDownloadLine, RiEyeLine, RiFileList2Line, RiFileShieldLine, RiFileTextLine, RiQuillPenLine } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
-import { PageHeader, Card, SearchInput, Select, Badge, EmptyState, Modal } from '../components/ui'
+import { PageHeader, Card, SearchInput, Badge, EmptyState, Modal } from '../components/ui'
 import { fmtDateTime } from '../lib/format'
 import { invoiceHTML, payslipHTML } from '../lib/documents'
 import { exportPDF, exportDOC } from '../lib/export'
 
+import { Button, IconButton, Tab, TabList, Tabs, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
+
 const TYPE_ICON = {
-  'Offer Letter': FileSignature, 'Appointment Letter': FileCheck, 'Promotion Letter': Award,
-  Payslip: Receipt, Invoice: Receipt, Contract: ScrollText, Certificate: FileText,
+  'Offer Letter': RiQuillPenLine, 'Appointment Letter': RiFileShieldLine, 'Promotion Letter': RiAwardLine,
+  Payslip: RiBillLine, Invoice: RiBillLine, Contract: RiFileList2Line, Certificate: RiFileTextLine,
 }
 const TYPES = ['All', 'Offer Letter', 'Appointment Letter', 'Promotion Letter', 'Payslip', 'Invoice', 'Contract', 'Certificate']
 
@@ -50,72 +52,75 @@ export default function Documents() {
 
   return (
     <div>
-      <PageHeader title="Document Center" subtitle={`${all.length} documents across the company`} icon={FileText} />
+      <PageHeader title="Document Center" subtitle={`${all.length} documents across the company`} icon={RiFileTextLine} />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-4">
-        {counts.map((c) => {
-          const Icon = TYPE_ICON[c.type] || FileText
-          return (
-            <button key={c.type} onClick={() => setType(type === c.type ? 'All' : c.type)} className={`card !p-3 text-left transition ${type === c.type ? 'ring-2 ring-brand-500' : ''}`}>
-              <Icon size={18} className="text-brand-600 mb-2" />
-              <p className="text-lg font-bold">{c.n}</p>
-              <p className="text-xs text-slate-400 truncate">{c.type}</p>
-            </button>
-          )
-        })}
-      </div>
-
-      <Card className="!p-4 mb-4">
-        <div className="grid sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2"><SearchInput value={q} onChange={setQ} placeholder="Search by name, owner, type…" /></div>
-          <Select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>
-        </div>
-      </Card>
-
-      {filtered.length === 0 ? (
-        <Card><EmptyState icon={FileText} title="No documents found" hint="Generate offer letters, payslips and invoices — they all land here automatically." /></Card>
-      ) : (
-        <div className="card !p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                <tr><th className="th">Document</th><th className="th">Type</th><th className="th">Owner</th><th className="th">Format</th><th className="th">Date</th><th className="th text-right">Actions</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.map((d) => {
-                  const Icon = TYPE_ICON[d.type] || FileText
-                  return (
-                    <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="td"><div className="flex items-center gap-3"><div className="grid place-items-center h-9 w-9 rounded-lg bg-brand-600/10 text-brand-600"><Icon size={16} /></div><span className="font-semibold">{d.name}</span></div></td>
-                      <td className="td"><Badge tone="Draft">{d.type}</Badge></td>
-                      <td className="td">{d.owner}</td>
-                      <td className="td text-slate-400">{d.format}</td>
-                      <td className="td text-slate-400">{fmtDateTime(d.date)}</td>
-                      <td className="td text-right">
-                        {d.html ? (
-                          <div className="flex justify-end gap-1">
-                            <button className="btn-ghost !p-1.5" title="View" onClick={() => setPreview({ name: d.name, html: d.html })}><Eye size={16} /></button>
-                            <button className="btn-ghost !p-1.5" title="Download PDF" onClick={() => exportPDF(d.html, d.name)}><Download size={16} /></button>
-                            <button className="btn-ghost !p-1.5 text-xs font-bold" title="Save DOCX" onClick={() => exportDOC(d.html, fileBase(d.name) + '.doc')}>DOC</button>
-                          </div>
-                        ) : <span className="text-xs text-slate-400">no preview</span>}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+      <Card
+        toolbar={
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <div className="-mx-1 overflow-x-auto px-1">
+              <Tabs selectedKey={type} onSelectionChange={(k) => setType(String(k))}>
+                <TabList aria-label="Document type">
+                  <Tab id="All" count={all.length}>All</Tab>
+                  {counts.map((c) => <Tab key={c.type} id={c.type} icon={TYPE_ICON[c.type]} count={c.n}>{c.type}</Tab>)}
+                </TabList>
+              </Tabs>
+            </div>
+            <SearchInput value={q} onChange={setQ} placeholder="Search by name, owner, type…" className="sm:max-w-sm" />
           </div>
-        </div>
-      )}
+        }
+        panelClassName="overflow-hidden"
+      >
+        {filtered.length === 0 ? (
+          <EmptyState icon={RiFileTextLine} title="No documents found" hint="Generate offer letters, payslips and invoices. They all land here automatically." />
+        ) : (
+          <Table aria-label="Documents">
+            <TableHeader>
+              <TableHead id="name" label="Document" isRowHeader />
+              <TableHead id="type" label="Type" />
+              <TableHead id="owner" label="Owner" />
+              <TableHead id="format" label="Format" />
+              <TableHead id="date" label="Date" />
+              <TableHead id="actions" label="Actions" className="text-end" />
+            </TableHeader>
+            <TableBody items={filtered}>
+              {(d) => {
+                const Icon = TYPE_ICON[d.type] || RiFileTextLine
+                return (
+                  <TableRow id={d.id}>
+                    <TableCell textValue={d.name}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="grid size-8 shrink-0 place-items-center rounded-control-md border border-line bg-surface text-accent-600 shadow-raised"><Icon className="size-4" aria-hidden /></div>
+                        <span className="truncate text-body-sm-strong text-fg" title={d.name}>{d.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell><Badge tone="Draft">{d.type}</Badge></TableCell>
+                    <TableCell><span className="block truncate" title={d.owner}>{d.owner}</span></TableCell>
+                    <TableCell className="text-fg-tertiary">{d.format}</TableCell>
+                    <TableCell className="whitespace-nowrap text-fg-tertiary">{fmtDateTime(d.date)}</TableCell>
+                    <TableCell>
+                      {d.html ? (
+                        <div className="flex justify-end gap-1">
+                          <IconButton icon={RiEyeLine} variant="ghost" size="sm" aria-label={`View ${d.name}`} onPress={() => setPreview({ name: d.name, html: d.html })} />
+                          <IconButton icon={RiDownloadLine} variant="ghost" size="sm" aria-label={`Download ${d.name} as PDF`} onPress={() => exportPDF(d.html, d.name)} />
+                          <Button variant="tertiary" size="sm" onPress={() => exportDOC(d.html, fileBase(d.name) + '.doc')}>DOC</Button>
+                        </div>
+                      ) : <span className="block text-end text-caption text-fg-tertiary">No preview</span>}
+                    </TableCell>
+                  </TableRow>
+                )
+              }}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.name || 'Document'} size="lg"
         footer={preview && <>
-          <button className="btn-outline" onClick={() => exportDOC(preview.html, fileBase(preview.name) + '.doc')}>Save DOCX</button>
-          <button className="btn-primary" onClick={() => exportPDF(preview.html, preview.name)}><Download size={15} /> Download PDF</button>
+          <Button onPress={() => exportDOC(preview.html, fileBase(preview.name) + '.doc')} variant='secondary'>Save DOCX</Button>
+          <Button leadingIcon={RiDownloadLine} onPress={() => exportPDF(preview.html, preview.name)}>Download PDF</Button>
         </>}>
-        {preview && <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-4 overflow-x-auto" dangerouslySetInnerHTML={{ __html: preview.html }} />}
+        {preview && <div data-theme="light" className="overflow-x-auto rounded-control-md border border-line bg-surface p-4 text-fg" dangerouslySetInnerHTML={{ __html: preview.html }} />}
       </Modal>
     </div>
-  )
+  );
 }

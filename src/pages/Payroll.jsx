@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Wallet, Play, Download, Receipt, TrendingUp } from 'lucide-react'
+import { RiBillLine, RiDownloadLine, RiLineChartLine, RiPlayLine, RiWallet3Line } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
-import { PageHeader, Card, StatCard, Modal, Field, Input, Avatar, Badge, EmptyState, Tabs } from '../components/ui'
+import { PageHeader, Card, StatCard, StatGroup, Modal, Field, Input, Avatar, EmptyState, Tabs } from '../components/ui'
 import { BarTrend } from '../components/Charts'
-import { money, compactMoney, fmtDate, monthLabel } from '../lib/format'
+import { money, compactMoney, monthLabel } from '../lib/format'
 import { exportPDF } from '../lib/export'
 import { payslipHTML } from '../lib/documents'
+
+import { Button, IconButton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
 
 export default function Payroll() {
   const { employees, payslips, runPayroll, generatePayslip, settings, finance } = useStore()
@@ -40,72 +42,93 @@ export default function Payroll() {
 
   return (
     <div>
-      <PageHeader title="Payroll Management" subtitle="Run payroll, generate payslips & track salary spend" icon={Wallet}
-        actions={<button className="btn-primary" onClick={() => setRunOpen(true)}><Play size={16} /> Run Monthly Payroll</button>} />
+      <PageHeader title="Payroll Management" subtitle="Run payroll, generate payslips & track salary spend" icon={RiWallet3Line}
+        actions={<Button leadingIcon={RiPlayLine} onPress={() => setRunOpen(true)}>Run Monthly Payroll</Button>} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Monthly Payroll" value={compactMoney(monthlyCost)} sub="Gross CTC basis" icon={Wallet} tone="brand" />
-        <StatCard label="Net Disbursed / mo" value={compactMoney(netMonthly)} sub="After deductions" icon={TrendingUp} tone="green" />
-        <StatCard label="Active Headcount" value={active.length} sub={`${employees.length} total`} icon={Receipt} tone="violet" />
-        <StatCard label="Payslips Generated" value={payslips.length} sub={`${ledger.length} pay cycles`} icon={Receipt} tone="amber" />
-      </div>
+      <StatGroup className="mb-6">
+        <StatCard label="Monthly Payroll" value={compactMoney(monthlyCost)} sub="Gross CTC basis" icon={RiWallet3Line} tone="brand" />
+        <StatCard label="Net Disbursed / mo" value={compactMoney(netMonthly)} sub="After deductions" icon={RiLineChartLine} tone="green" />
+        <StatCard label="Active Headcount" value={active.length} sub={`${employees.length} total`} icon={RiBillLine} tone="violet" />
+        <StatCard label="Payslips Generated" value={payslips.length} sub={`${ledger.length} pay cycles`} icon={RiBillLine} tone="amber" />
+      </StatGroup>
 
       <div className="mb-4"><Tabs active={tab} onChange={setTab} tabs={[
         { value: 'overview', label: 'Salary Register' }, { value: 'history', label: 'Salary Ledger' }, { value: 'trend', label: 'Payroll Trend' },
       ]} /></div>
 
       {tab === 'overview' && (
-        <div className="card !p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                <tr><th className="th">Employee</th><th className="th text-right">Basic</th><th className="th text-right">HRA</th><th className="th text-right">Allowances</th><th className="th text-right">Deductions</th><th className="th text-right">Net / mo</th><th className="th"></th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {active.map((e) => {
-                  const c = e.compensation
-                  const allow = c.special + c.other + c.bonus
-                  const ded = c.pf + c.esic + c.tax
-                  const net = c.basic + c.hra + allow - ded
-                  return (
-                    <tr key={e.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="td"><div className="flex items-center gap-3"><Avatar name={e.name} size={34} /><div><p className="font-semibold">{e.name}</p><p className="text-xs text-slate-400">{e.designation}</p></div></div></td>
-                      <td className="td text-right">{money(c.basic)}</td>
-                      <td className="td text-right">{money(c.hra)}</td>
-                      <td className="td text-right">{money(allow)}</td>
-                      <td className="td text-right text-rose-600">− {money(ded)}</td>
-                      <td className="td text-right font-bold">{money(net)}</td>
-                      <td className="td text-right"><button className="btn-ghost !p-1.5" title="Generate payslip" onClick={() => { const s = generatePayslip(e.id, month, payDate); if (s) exportPDF(payslipHTML(e, s, settings.company), 'Payslip') }}><Download size={16} /></button></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <Card panelClassName="overflow-hidden">
+          <Table aria-label="Salary register">
+            <TableHeader>
+              <TableHead id="emp" label="Employee" isRowHeader />
+              <TableHead id="basic" label="Basic" className="text-end" />
+              <TableHead id="hra" label="HRA" className="text-end" />
+              <TableHead id="allow" label="Allowances" className="text-end" />
+              <TableHead id="ded" label="Deductions" className="text-end" />
+              <TableHead id="net" label="Net / mo" className="text-end" />
+              <TableHead id="actions" label="Actions" hideLabel className="w-14" />
+            </TableHeader>
+            <TableBody items={active}>
+              {(e) => {
+                const c = e.compensation
+                const allow = c.special + c.other + c.bonus
+                const ded = c.pf + c.esic + c.tax
+                const net = c.basic + c.hra + allow - ded
+                return (
+                  <TableRow id={e.id}>
+                    <TableCell textValue={e.name}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar name={e.name} size={32} />
+                        <div className="min-w-0"><p className="truncate text-body-sm-strong text-fg">{e.name}</p><p className="truncate text-caption text-fg-tertiary">{e.designation}</p></div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-end tabular-nums">{money(c.basic)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{money(c.hra)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{money(allow)}</TableCell>
+                    <TableCell className="text-end tabular-nums text-fg-danger">− {money(ded)}</TableCell>
+                    <TableCell className="text-end tabular-nums text-body-sm-strong text-fg">{money(net)}</TableCell>
+                    <TableCell>
+                      <IconButton icon={RiDownloadLine} variant="ghost" size="sm" aria-label={`Payslip for ${e.name}`}
+                        onPress={() => { const s = generatePayslip(e.id, month, payDate); if (s) exportPDF(payslipHTML(e, s, settings.company), 'Payslip') }} />
+                    </TableCell>
+                  </TableRow>
+                )
+              }}
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       {tab === 'history' && (
-        ledger.length === 0 ? <Card><EmptyState icon={Receipt} title="No payroll runs yet" hint="Run monthly payroll to populate the salary ledger." action={<button className="btn-primary" onClick={() => setRunOpen(true)}>Run Payroll</button>} /></Card> : (
+        ledger.length === 0 ? <Card><EmptyState icon={RiBillLine} title="No payroll runs yet" hint="Run monthly payroll to populate the salary ledger." action={<Button onPress={() => setRunOpen(true)}>Run Payroll</Button>} /></Card> : (
           <div className="space-y-4">
             {ledger.map((m) => (
-              <Card key={m.month} className="!p-0 overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                  <p className="font-bold">{m.label}</p>
-                  <div className="flex gap-5 text-sm"><span className="text-slate-400">{m.count} slips</span><span>Gross <b>{money(m.gross)}</b></span><span>Net <b className="text-emerald-600">{money(m.net)}</b></span></div>
-                </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <Card
+                key={m.month}
+                title={m.label}
+                action={
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-fg-secondary">
+                    <span className="text-fg-tertiary">{m.count} slips</span>
+                    <span>Gross <b className="tabular-nums text-fg">{money(m.gross)}</b></span>
+                    <span>Net <b className="tabular-nums text-status-success-text">{money(m.net)}</b></span>
+                  </div>
+                }
+                panelClassName="overflow-hidden"
+              >
+                <ul className="divide-y divide-line">
                   {payslips.filter((p) => p.month === m.month).map((p) => {
                     const emp = employees.find((e) => e.id === p.empId)
                     return (
-                      <div key={p.id} className="flex items-center justify-between px-5 py-2.5">
-                        <div className="flex items-center gap-3"><Avatar name={emp?.name || '?'} size={30} /><span className="text-sm font-medium">{emp?.name}</span></div>
-                        <div className="flex items-center gap-4"><span className="text-sm font-semibold">{money(p.net)}</span>
-                          <button className="btn-ghost !p-1.5" onClick={() => emp && exportPDF(payslipHTML(emp, p, settings.company), 'Payslip')}><Download size={15} /></button></div>
-                      </div>
+                      <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                        <div className="flex min-w-0 items-center gap-3"><Avatar name={emp?.name || '?'} size={28} /><span className="truncate text-body-sm-strong text-fg">{emp?.name}</span></div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="text-body-sm-strong tabular-nums text-fg">{money(p.net)}</span>
+                          <IconButton icon={RiDownloadLine} variant="ghost" size="sm" aria-label={`Download payslip for ${emp?.name || 'employee'}`} onPress={() => emp && exportPDF(payslipHTML(emp, p, settings.company), 'Payslip')} />
+                        </div>
+                      </li>
                     )
                   })}
-                </div>
+                </ul>
               </Card>
             ))}
           </div>
@@ -113,20 +136,19 @@ export default function Payroll() {
       )}
 
       {tab === 'trend' && (
-        <Card>
-          <h3 className="font-semibold mb-3">Payroll Cost — last 12 months</h3>
-          <BarTrend data={payrollTrend} keys={[{ key: 'payroll', label: 'Payroll', color: '#7c3aed' }]} height={300} />
+        <Card title="Payroll cost" description="Last 12 months" panelClassName="p-4">
+          <BarTrend data={payrollTrend} keys={[{ key: 'payroll', label: 'Payroll', tone: 'accent' }]} height={300} />
         </Card>
       )}
 
       <Modal open={runOpen} onClose={() => setRunOpen(false)} title="Run Monthly Payroll" size="sm"
-        footer={<><button className="btn-outline" onClick={() => setRunOpen(false)}>Cancel</button><button className="btn-primary" onClick={doRun}><Play size={16} /> Generate {active.length} payslips</button></>}>
+        footer={<><Button onPress={() => setRunOpen(false)} variant='secondary'>Cancel</Button><Button leadingIcon={RiPlayLine} onPress={doRun}>Generate {active.length} payslips</Button></>}>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Pay Month"><Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Field>
           <Field label="Pay Date"><Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} /></Field>
         </div>
-        <p className="text-sm text-slate-500 mt-4">This generates payslips for all <b>{active.length} active employees</b> and records them in the ledger, each employee's profile, and the activity log.</p>
+        <p className="mt-4 text-body-sm text-fg-secondary">This generates payslips for all <b>{active.length} active employees</b> and records them in the ledger, each employee's profile, and the activity log.</p>
       </Modal>
     </div>
-  )
+  );
 }

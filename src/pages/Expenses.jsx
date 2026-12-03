@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { CreditCard, Plus, Download, Trash2, Repeat, TrendingDown, Tag } from 'lucide-react'
+import { RiAddLine, RiArrowRightDownLine, RiBankCardLine, RiDeleteBinLine, RiDownloadLine, RiPencilLine, RiPriceTag3Line, RiRepeatLine } from '@remixicon/react'
 import { useStore } from '../store/StoreContext'
-import { PageHeader, Card, StatCard, SearchInput, Select, Modal, Field, Input, Textarea, Badge, EmptyState, Tabs, useConfirm } from '../components/ui'
+import { PageHeader, Card, StatCard, StatGroup, SearchInput, Select, Modal, Field, Input, Textarea, Badge, EmptyState, Tabs, useConfirm } from '../components/ui'
 import { BarTrend, Donut } from '../components/Charts'
-import { money, compactMoney, fmtDate, todayISO, monthKey, monthLabel, uid } from '../lib/format'
+import { money, compactMoney, fmtDate, todayISO, monthKey, uid } from '../lib/format'
 import { exportCSV, exportExcel } from '../lib/export'
+
+import { Button, ComboBox, ComboBoxItem, IconButton, ProgressBar, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@windesign-ds/react'
 
 const CATEGORIES = {
   Office: ['Rent', 'Electricity', 'Water', 'Broadband', 'Internet', 'Maintenance'],
@@ -27,13 +29,13 @@ function ExpenseModal({ open, onClose, expense }) {
   const submit = () => { if (!form.name || !form.amount) return; saveExpense({ ...form, amount: Number(form.amount) }); onClose() }
   return (
     <Modal open={open} onClose={onClose} title={expense ? 'Edit Expense' : 'Add Expense'} size="lg"
-      footer={<><button className="btn-outline" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>Save Expense</button></>}>
+      footer={<><Button onPress={onClose} variant='secondary'>Cancel</Button><Button onPress={submit}>Save Expense</Button></>}>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Expense Date"><Input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} /></Field>
         <Field label="Category"><Select value={form.category} onChange={(e) => set('category', e.target.value)}>{Object.keys(CATEGORIES).map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        <Field label="Expense Name *"><Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Figma Organization" list="exp-suggestions" />
-          <datalist id="exp-suggestions">{(CATEGORIES[form.category] || []).map((s) => <option key={s} value={s} />)}</datalist>
-        </Field>
+        <ComboBox label="Expense Name" isRequired allowsCustomValue menuTrigger="focus" inputValue={form.name} onInputChange={(v) => set('name', v)} placeholder="e.g. Figma Organization">
+          {(CATEGORIES[form.category] || []).map((s) => <ComboBoxItem key={s} id={s}>{s}</ComboBoxItem>)}
+        </ComboBox>
         <Field label="Vendor"><Input value={form.vendor} onChange={(e) => set('vendor', e.target.value)} /></Field>
         <Field label="Amount (₹) *"><Input type="number" value={form.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
         <Field label="Payment Method"><Select value={form.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
@@ -41,7 +43,7 @@ function ExpenseModal({ open, onClose, expense }) {
       </div>
       <Field label="Notes" className="mt-4"><Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
     </Modal>
-  )
+  );
 }
 
 export default function Expenses() {
@@ -100,71 +102,84 @@ export default function Expenses() {
   return (
     <div>
       {node}
-      <PageHeader title="Expense Management" subtitle="Track spend, recurring costs & analytics" icon={CreditCard}
+      <PageHeader title="Expense Management" subtitle="Track spend, recurring costs & analytics" icon={RiBankCardLine}
         actions={<>
-          <button className="btn-outline" onClick={() => exportExcel(filtered, cols, 'expenses.xls', 'Expenses')}><Download size={16} /> Excel</button>
-          <button className="btn-primary" onClick={() => setModal({ open: true, expense: null })}><Plus size={16} /> Add Expense</button>
+          <Button
+            leadingIcon={RiDownloadLine}
+            onPress={() => exportExcel(filtered, cols, 'expenses.xls', 'Expenses')}
+            variant='secondary'>Excel</Button>
+          <Button leadingIcon={RiAddLine} onPress={() => setModal({ open: true, expense: null })}>Add Expense</Button>
         </>} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Total (Filtered)" value={compactMoney(total)} sub={`${filtered.length} entries`} icon={TrendingDown} tone="red" />
-        <StatCard label="This Month" value={compactMoney(thisMonth)} icon={CreditCard} tone="amber" />
-        <StatCard label="Recurring / cycle" value={compactMoney(recurringTotal)} sub={`${recurring.length} subscriptions`} icon={Repeat} tone="violet" />
-        <StatCard label="Categories" value={byCategory.length} icon={Tag} tone="brand" />
-      </div>
+      <StatGroup className="mb-6">
+        <StatCard label="Total (Filtered)" value={compactMoney(total)} sub={`${filtered.length} entries`} icon={RiArrowRightDownLine} tone="red" />
+        <StatCard label="This Month" value={compactMoney(thisMonth)} icon={RiBankCardLine} tone="amber" />
+        <StatCard label="Recurring / cycle" value={compactMoney(recurringTotal)} sub={`${recurring.length} subscriptions`} icon={RiRepeatLine} tone="violet" />
+        <StatCard label="Categories" value={byCategory.length} icon={RiPriceTag3Line} tone="brand" />
+      </StatGroup>
 
       <div className="mb-4"><Tabs active={tab} onChange={setTab} tabs={[
         { value: 'ledger', label: 'Expense Ledger' }, { value: 'recurring', label: `Recurring (${recurring.length})` }, { value: 'analytics', label: 'Analytics' },
       ]} /></div>
 
       {tab === 'ledger' && (
-        <>
-          <Card className="!p-4 mb-4">
-            <div className="grid sm:grid-cols-4 gap-3">
+        <Card
+          toolbar={
+            <div className="grid w-full gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
               <SearchInput value={q} onChange={setQ} placeholder="Search expenses…" />
-              <Select value={cat} onChange={(e) => setCat(e.target.value)}><option value="All">All Categories</option>{Object.keys(CATEGORIES).map((c) => <option key={c}>{c}</option>)}</Select>
-              <Select value={range} onChange={(e) => setRange(e.target.value)}><option value="all">All Time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></Select>
-              <button className="btn-outline" onClick={() => exportCSV(filtered, cols, 'expenses.csv')}><Download size={16} /> CSV</button>
+              <Select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}><option value="All">All categories</option>{Object.keys(CATEGORIES).map((c) => <option key={c}>{c}</option>)}</Select>
+              <Select aria-label="Period" value={range} onChange={(e) => setRange(e.target.value)}><option value="all">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></Select>
+              <Button leadingIcon={RiDownloadLine} variant="secondary" onPress={() => exportCSV(filtered, cols, 'expenses.csv')}>CSV</Button>
             </div>
-          </Card>
-          {filtered.length === 0 ? <Card><EmptyState icon={CreditCard} title="No expenses found" action={<button className="btn-primary" onClick={() => setModal({ open: true, expense: null })}><Plus size={16} /> Add Expense</button>} /></Card> : (
-            <div className="card !p-0 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
-                    <tr><th className="th">Date</th><th className="th">Expense</th><th className="th">Category</th><th className="th">Vendor</th><th className="th">Method</th><th className="th text-right">Amount</th><th className="th"></th></tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {filtered.map((e) => (
-                      <tr key={e.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td className="td text-slate-400 whitespace-nowrap">{fmtDate(e.date)}</td>
-                        <td className="td"><span className="font-semibold">{e.name}</span>{e.recurring !== 'None' && <Repeat size={12} className="inline ml-1.5 text-violet-500" />}</td>
-                        <td className="td"><Badge tone="Draft">{e.category}</Badge></td>
-                        <td className="td">{e.vendor || '—'}</td>
-                        <td className="td text-slate-400">{e.paymentMethod}</td>
-                        <td className="td text-right font-semibold text-rose-600">− {money(e.amount)}</td>
-                        <td className="td text-right"><div className="flex justify-end gap-1"><button className="btn-ghost !p-1.5" onClick={() => setModal({ open: true, expense: e })}><Tag size={14} /></button><button className="btn-ghost !p-1.5 text-rose-500" onClick={() => remove(e)}><Trash2 size={14} /></button></div></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          }
+          panelClassName="overflow-hidden"
+        >
+          {filtered.length === 0 ? <EmptyState icon={RiBankCardLine} title="No expenses found" action={<Button leadingIcon={RiAddLine} onPress={() => setModal({ open: true, expense: null })}>Add Expense</Button>} /> : (
+            <Table aria-label="Expenses">
+              <TableHeader>
+                <TableHead id="date" label="Date" />
+                <TableHead id="name" label="Expense" isRowHeader />
+                <TableHead id="category" label="Category" />
+                <TableHead id="vendor" label="Vendor" />
+                <TableHead id="method" label="Method" />
+                <TableHead id="amount" label="Amount" className="text-end" />
+                <TableHead id="actions" label="Actions" hideLabel className="w-24" />
+              </TableHeader>
+              <TableBody items={filtered}>
+                {(e) => (
+                  <TableRow id={e.id}>
+                    <TableCell className="whitespace-nowrap text-fg-tertiary">{fmtDate(e.date)}</TableCell>
+                    <TableCell textValue={e.name}>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-body-sm-strong text-fg" title={e.name}>{e.name}</span>
+                        {e.recurring !== 'None' && <RiRepeatLine className="size-3.5 shrink-0 text-accent-600" aria-label="Recurring" />}
+                      </span>
+                    </TableCell>
+                    <TableCell><Badge tone="Draft">{e.category}</Badge></TableCell>
+                    <TableCell><span className="block truncate" title={e.vendor}>{e.vendor || '—'}</span></TableCell>
+                    <TableCell className="text-fg-tertiary">{e.paymentMethod}</TableCell>
+                    <TableCell className="text-end tabular-nums text-body-sm-strong text-fg-danger">− {money(e.amount)}</TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1">
+                        <IconButton icon={RiPencilLine} variant="ghost" size="sm" aria-label={`Edit ${e.name}`} onPress={() => setModal({ open: true, expense: e })} />
+                        <IconButton icon={RiDeleteBinLine} variant="ghost" size="sm" aria-label={`Delete ${e.name}`} onPress={() => remove(e)} />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           )}
-        </>
+        </Card>
       )}
 
       {tab === 'recurring' && (
-        recurring.length === 0 ? <Card><EmptyState icon={Repeat} title="No recurring expenses" hint="Mark an expense as Monthly, Quarterly or Yearly to track subscriptions." /></Card> : (
+        recurring.length === 0 ? <Card><EmptyState icon={RiRepeatLine} title="No recurring expenses" hint="Mark an expense as Monthly, Quarterly or Yearly to track subscriptions." /></Card> : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {recurring.map((e) => (
-              <Card key={e.id}>
-                <div className="flex items-start justify-between">
-                  <div><p className="font-bold">{e.name}</p><p className="text-xs text-slate-400">{e.vendor} · {e.category}</p></div>
-                  <Badge tone="Intern">{e.recurring}</Badge>
-                </div>
-                <p className="text-2xl font-bold mt-3 text-slate-800 dark:text-white">{money(e.amount)}</p>
-                <p className="text-xs text-slate-400">per {e.recurring.toLowerCase().replace('ly', '')} · next {fmtDate(new Date(Date.now() + 30 * 864e5))}</p>
+              <Card key={e.id} title={e.name} description={`${e.vendor || '—'} · ${e.category}`} action={<Badge tone="Intern">{e.recurring}</Badge>} panelClassName="p-4">
+                <p className="truncate text-title-lg-strong tabular-nums text-fg">{money(e.amount)}</p>
+                <p className="text-caption text-fg-tertiary">per {e.recurring.toLowerCase().replace('ly', '')} · next {fmtDate(new Date(Date.now() + 30 * 864e5))}</p>
               </Card>
             ))}
           </div>
@@ -172,27 +187,19 @@ export default function Expenses() {
       )}
 
       {tab === 'analytics' && (
-        <div className="grid lg:grid-cols-2 gap-4">
-          <Card className="lg:col-span-2"><h3 className="font-semibold mb-3">Monthly Expense Trend</h3><BarTrend data={byMonth} keys={[{ key: 'expense', label: 'Expense', color: '#ef4444' }]} height={260} /></Card>
-          <Card><h3 className="font-semibold mb-3">Category-wise Expenses</h3><Donut data={byCategory} height={280} /></Card>
-          <Card>
-            <h3 className="font-semibold mb-3">Top Vendors</h3>
-            <div className="space-y-2">
-              {byVendor.map((v, i) => {
-                const max = byVendor[0].value
-                return (
-                  <div key={v.name}>
-                    <div className="flex justify-between text-sm mb-1"><span className="font-medium">{v.name}</span><span className="text-slate-500">{money(v.value)}</span></div>
-                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div className="h-full bg-brand-500 rounded-full" style={{ width: `${(v.value / max) * 100}%` }} /></div>
-                  </div>
-                )
-              })}
-            </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="lg:col-span-2" title="Monthly expense trend" panelClassName="p-4"><BarTrend data={byMonth} keys={[{ key: 'expense', label: 'Expense', tone: 'danger' }]} height={260} /></Card>
+          <Card title="By category" panelClassName="p-4"><Donut data={byCategory} height={260} /></Card>
+          <Card title="Top vendors" panelClassName="flex flex-col gap-4 p-4">
+            {byVendor.length === 0 && <EmptyState title="No vendors yet" hint="Add a vendor to an expense to see it here." />}
+            {byVendor.map((v) => (
+              <ProgressBar key={v.name} label={<span className="block truncate" title={v.name}>{v.name}</span>} value={v.value} maxValue={byVendor[0].value} showValue valueLabel={money(v.value)} />
+            ))}
           </Card>
         </div>
       )}
 
       <ExpenseModal open={modal.open} expense={modal.expense} onClose={() => setModal({ open: false, expense: null })} />
     </div>
-  )
+  );
 }

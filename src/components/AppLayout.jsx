@@ -1,194 +1,167 @@
-import { useState, useEffect } from 'react'
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
-import ErrorBoundary from './ErrorBoundary'
-import { PageSkeleton } from './ui'
+import { useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, Wallet, FileText, Receipt, Building2, CreditCard,
-  BarChart3, Settings, Search, Moon, Sun, Menu, X, TrendingUp, Bell, LogOut, Command, HandCoins,
-} from 'lucide-react'
+  RiBankCardLine, RiBarChartBoxLine, RiBillLine, RiBuilding2Line, RiDashboardLine, RiFileTextLine, RiGroupLine,
+  RiHandCoinLine, RiLineChartLine, RiLogoutBoxRLine, RiMenuLine, RiMoonLine, RiNotification3Line, RiSearchLine,
+  RiSettings3Line, RiSunLine, RiWallet3Line,
+} from '@remixicon/react'
+import {
+  Button, Chip, Dialog, DialogTrigger, Drawer, IconButton, Kbd, Popover, SegmentedControl, SegmentedControlItem,
+  SideNavigation, StatusDot,
+} from '@windesign-ds/react'
+import ErrorBoundary from './ErrorBoundary'
+import GlobalSearch from './GlobalSearch'
+import { Avatar, PageSkeleton } from './ui'
 import { useTheme } from '../store/ThemeContext'
 import { useStore } from '../store/StoreContext'
 import { useAuth } from '../store/AuthContext'
-import GlobalSearch from './GlobalSearch'
-import { Avatar } from './ui'
 import { relativeTime } from '../lib/format'
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/employees', label: 'Employees', icon: Users },
-  { to: '/payroll', label: 'Payroll', icon: Wallet },
-  { to: '/documents', label: 'Documents', icon: FileText },
-  { to: '/invoices', label: 'Invoices', icon: Receipt },
-  { to: '/clients', label: 'Clients', icon: Building2 },
-  { to: '/expenses', label: 'Expenses', icon: CreditCard },
-  { to: '/custom-payments', label: 'Custom Payments', icon: HandCoins },
-  { to: '/finance', label: 'Finance', icon: TrendingUp },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
-]
+  { id: '/', label: 'Dashboard', icon: RiDashboardLine },
+  { id: '/employees', label: 'Employees', icon: RiGroupLine },
+  { id: '/payroll', label: 'Payroll', icon: RiWallet3Line },
+  { id: '/documents', label: 'Documents', icon: RiFileTextLine },
+  { id: '/invoices', label: 'Invoices', icon: RiBillLine },
+  { id: '/clients', label: 'Clients', icon: RiBuilding2Line },
+  { id: '/expenses', label: 'Expenses', icon: RiBankCardLine },
+  { id: '/custom-payments', label: 'Custom Payments', icon: RiHandCoinLine },
+  { id: '/finance', label: 'Finance', icon: RiLineChartLine },
+  { id: '/reports', label: 'Reports', icon: RiBarChartBoxLine },
+  { id: '/settings', label: 'Settings', icon: RiSettings3Line },
+].map((n) => ({ ...n, href: n.id }))
+
+const SECTIONS = [{ items: NAV }]
+
+// The nav item that owns the current path ("/employees/abc" → "/employees").
+const currentNav = (path) => (path === '/' ? '/' : NAV.find((n) => n.id !== '/' && path.startsWith(n.id))?.id)
 
 // Pick a skeleton shape that matches the page being loaded.
 function skeletonVariant(path) {
   if (path === '/' || path === '/finance') return 'dashboard'
   if (/^\/employees\/.+/.test(path) || /^\/clients\/.+/.test(path)) return 'profile'
-  if (path === '/clients') return 'cards'
+  if (path === '/clients' || path === '/settings') return 'cards'
   if (['/payroll', '/invoices', '/expenses', '/custom-payments'].includes(path)) return 'stats'
-  if (path === '/settings') return 'cards'
   return 'table'
 }
 
 function Logo() {
   return (
-    <div className="flex items-center gap-2.5 px-2">
-      <div className="grid place-items-center h-9 w-9 rounded-xl bg-brand-600 text-white font-extrabold">W</div>
-      <div className="leading-tight">
-        <p className="font-extrabold text-slate-900 dark:text-white">Windesign OS</p>
-        <p className="text-[10px] uppercase tracking-widest text-slate-400">Business OS</p>
+    <div className="flex min-w-0 items-center gap-2.5 px-2.5">
+      <div className="grid size-9 shrink-0 place-items-center rounded-control-md bg-accent-600 text-body-md-strong text-on-action shadow-raised">W</div>
+      <div className="min-w-0 leading-tight">
+        <p className="truncate text-body-md-strong text-fg">Windesign OS</p>
+        <p className="truncate text-caption text-fg-tertiary">Business OS</p>
       </div>
     </div>
   )
 }
 
+const STATUS = {
+  online: { dot: 'green', label: 'Connected' },
+  offline: { dot: 'red', label: 'Offline' },
+  saving: { dot: 'yellow', label: 'Saving', pulse: true },
+  connecting: { dot: 'yellow', label: 'Syncing', pulse: true },
+}
+
 export default function AppLayout() {
-  const { theme, toggle } = useTheme()
+  const { theme, setTheme } = useTheme()
   const { settings, activity, status, loading } = useStore()
   const { user, logout, authEnabled } = useAuth()
   const [searchOpen, setSearchOpen] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
   const nav = useNavigate()
   const location = useLocation()
+  const s = STATUS[status] || STATUS.connecting
 
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setSearchOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  const onNavigate = (id, event) => {
+    event.preventDefault()
+    setMobileNav(false)
+    nav(id)
+  }
 
-  const SidebarInner = (
-    <>
-      <div className="h-16 flex items-center justify-between pr-2">
-        <Logo />
-        <button className="lg:hidden btn-ghost !p-1.5" onClick={() => setMobileNav(false)}>
-          <X size={18} />
-        </button>
+  const sidebar = (
+    <div className="flex h-full min-h-0 flex-col gap-4 px-3 pt-4 pb-3">
+      <Logo />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <SideNavigation aria-label="Main" sections={SECTIONS} currentId={currentNav(location.pathname)} onNavigate={onNavigate} />
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto py-2">
-        {NAV.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.end}
-            onClick={() => setMobileNav(false)}
-            className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}
-          >
-            <n.icon size={18} />
-            {n.label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
-        <div className="flex items-center gap-3 px-2 py-2">
-          {user?.picture ? (
-            <img src={user.picture} alt={user.name} className="h-9 w-9 rounded-full object-cover" referrerPolicy="no-referrer" />
-          ) : (
-            <Avatar name={user?.name || settings.company.name} size={36} />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{user?.name || settings.company.name}</p>
-            <p className="text-xs text-slate-400 truncate">{user?.email || 'Admin · CEO'}</p>
-          </div>
-          {authEnabled && user && (
-            <button onClick={logout} className="btn-ghost !p-1.5" title="Sign out"><LogOut size={16} /></button>
-          )}
+      <div className="flex min-w-0 items-center gap-3 rounded-control-md border border-line bg-surface py-2 ps-2 pe-3 shadow-raised">
+        <Avatar name={user?.name || settings.company.name} src={user?.picture} size={32} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-body-sm-strong text-fg" title={user?.name || settings.company.name}>{user?.name || settings.company.name}</p>
+          <p className="truncate text-caption text-fg-tertiary">{user?.email || 'Admin · CEO'}</p>
         </div>
+        {authEnabled && user && <IconButton icon={RiLogoutBoxRLine} variant="ghost" size="sm" aria-label="Sign out" onPress={logout} />}
       </div>
-    </>
+    </div>
   )
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-dvh bg-canvas lg:flex">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sticky top-0 h-screen">
-        {SidebarInner}
-      </aside>
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-e border-line bg-muted lg:block">{sidebar}</aside>
 
       {/* Mobile sidebar */}
-      {mobileNav && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileNav(false)} />
-          <aside className="relative flex flex-col w-64 h-full bg-white dark:bg-slate-900 px-3">{SidebarInner}</aside>
-        </div>
-      )}
+      <Drawer isOpen={mobileNav} onOpenChange={setMobileNav} placement="start" size="sm">
+        <Dialog aria-label="Menu" showClose={false} bodyClassName="!p-0 bg-muted">{sidebar}</Dialog>
+      </Drawer>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Topbar */}
-        <header className="h-16 sticky top-0 z-30 flex items-center gap-3 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur">
-          <button className="lg:hidden btn-ghost !p-2" onClick={() => setMobileNav(true)}>
-            <Menu size={20} />
-          </button>
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="flex items-center gap-2 flex-1 max-w-md rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm text-slate-400 hover:border-brand-400 transition"
-          >
-            <Search size={16} />
-            <span className="flex-1 text-left">Search anything…</span>
-            <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] font-semibold border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5">
-              <Command size={10} /> K
-            </kbd>
-          </button>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur sm:gap-3 sm:px-6">
+          <IconButton className="lg:hidden" icon={RiMenuLine} variant="ghost" aria-label="Open menu" onPress={() => setMobileNav(true)} />
+          <Button variant="secondary" leadingIcon={RiSearchLine} onPress={() => setSearchOpen(true)} className="min-w-0 flex-1 justify-start sm:max-w-md [&>span]:flex [&>span]:flex-1 [&>span]:items-center [&>span]:justify-between [&>span]:text-fg-tertiary">
+            <span className="truncate">Search anything…</span>
+            <Kbd className="max-sm:hidden">⌘K</Kbd>
+          </Button>
           <div className="flex-1" />
-          <span className="hidden sm:flex items-center gap-1.5 chip bg-slate-100 dark:bg-slate-800 text-slate-500" title={`Database connection — ${status}`}>
-            <span className={`h-2 w-2 rounded-full ${status === 'online' ? 'bg-emerald-500' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-500 animate-pulse'}`} />
-            {status === 'online' ? 'Connected' : status === 'offline' ? 'Offline' : 'Syncing'}
-          </span>
-          <div className="relative">
-            <button className="btn-ghost !p-2 relative" onClick={() => setNotifOpen((o) => !o)}>
-              <Bell size={19} />
-              {activity.length > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />}
-            </button>
-            {notifOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
-                <div className="absolute right-0 mt-2 w-80 card !p-0 z-20 overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-semibold text-sm">Recent Activity</div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <Chip variant="compact" color="soft" className="gap-1.5 max-sm:hidden" title={`Database: ${s.label}`}>
+            <StatusDot color={s.dot} pulse={s.pulse} />
+            {s.label}
+          </Chip>
+          <DialogTrigger>
+            <span className="relative inline-flex">
+              <IconButton icon={RiNotification3Line} variant="ghost" aria-label="Recent activity" />
+              {activity.length > 0 && <StatusDot color="red" className="pointer-events-none absolute end-1 top-1 size-2" />}
+            </span>
+            <Popover title="Recent activity" placement="bottom end" className="w-80 max-w-[calc(100vw-2rem)]">
+              {({ close }) => (
+                <div className="-mx-1 flex flex-col">
+                  <ul className="flex max-h-80 flex-col overflow-y-auto">
                     {activity.slice(0, 12).map((a) => (
-                      <div key={a.id} className="px-4 py-2.5">
-                        <p className="text-sm text-slate-700 dark:text-slate-200">{a.message}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">{a.type} · {relativeTime(a.date)}</p>
-                      </div>
+                      <li key={a.id} className="border-b border-line px-1 py-2.5 last:border-0">
+                        <p className="line-clamp-2 break-words text-body-sm text-fg" title={a.message}>{a.message}</p>
+                        <p className="mt-0.5 text-caption text-fg-tertiary">{a.type} · {relativeTime(a.date)}</p>
+                      </li>
                     ))}
-                  </div>
-                  <button onClick={() => { setNotifOpen(false); nav('/reports') }} className="w-full px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-slate-200 dark:border-slate-800">
-                    View activity log
-                  </button>
+                    {activity.length === 0 && <li className="py-6 text-center text-body-sm text-fg-tertiary">Nothing yet.</li>}
+                  </ul>
+                  <Button variant="tertiary" size="sm" className="mt-1 self-start" onPress={() => { close(); nav('/reports') }}>View activity log</Button>
                 </div>
-              </>
-            )}
-          </div>
-          <button className="btn-ghost !p-2" onClick={toggle} title="Toggle theme">
-            {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
-          </button>
+              )}
+            </Popover>
+          </DialogTrigger>
+          <SegmentedControl aria-label="Theme" selectedKeys={[theme]} onSelectionChange={(k) => { const v = [...k][0]; if (v) setTheme(v) }}>
+            <SegmentedControlItem id="light" aria-label="Light theme"><RiSunLine className="size-4" /></SegmentedControlItem>
+            <SegmentedControlItem id="dark" aria-label="Dark theme"><RiMoonLine className="size-4" /></SegmentedControlItem>
+          </SegmentedControl>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6">
           {loading ? (
             <PageSkeleton variant={skeletonVariant(location.pathname)} />
           ) : (
             <ErrorBoundary key={location.pathname}>
-              <Outlet />
+              <div className="animate-reveal">
+                <Outlet />
+              </div>
             </ErrorBoundary>
           )}
         </main>
       </div>
 
-      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} onOpenChange={setSearchOpen} />
     </div>
   )
 }
